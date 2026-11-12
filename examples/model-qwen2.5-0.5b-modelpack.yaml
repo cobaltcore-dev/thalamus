@@ -32,7 +32,6 @@ spec:
             - --max-model-len=512
             - --max-num-seqs=1
             - --enforce-eager
-            - --override-generation-config={"temperature":0}
           env:
             - name: VLLM_CPU_KVCACHE_SPACE
               value: "1"

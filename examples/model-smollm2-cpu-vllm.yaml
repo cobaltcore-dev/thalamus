@@ -6,7 +6,7 @@
 apiVersion: thalamus.cloud/v1alpha1
 kind: ModelArtifact
 metadata:
-  name: smollm2-135m
+  name: smollm2-135m-vllm
   namespace: thalamus
 spec:
   base: hf://HuggingFaceTB/SmolLM2-135M-Instruct
@@ -14,12 +14,12 @@ spec:
 apiVersion: thalamus.cloud/v1alpha1
 kind: Model
 metadata:
-  name: smollm2-135m
+  name: smollm2-135m-vllm
   namespace: thalamus
 spec:
   replicas: 1
   artifactRef:
-    name: smollm2-135m
+    name: smollm2-135m-vllm
   serving:
     engine:
       containers:
@@ -31,7 +31,6 @@ spec:
             - --enforce-eager
             - --enable-auto-tool-choice
             - --tool-call-parser=apertus
-            - --override-generation-config={"temperature":0}
           env:
             - name: HF_TOKEN
               valueFrom:
