@@ -40,6 +40,15 @@ func BuildInferencePool(model *v1alpha1.Model) *inferencev1.InferencePool {
 	}
 }
 
+// parentRef returns the gateway reference the operator's routes attach to.
+func parentRef(gatewayName, namespace, listenerName string) gatewayv1.ParentReference {
+	return gatewayv1.ParentReference{
+		Name:        gatewayv1.ObjectName(gatewayName),
+		Namespace:   new(gatewayv1.Namespace(namespace)),
+		SectionName: new(gatewayv1.SectionName(listenerName)),
+	}
+}
+
 // BuildHTTPRoute returns the HTTPRoute for the model's AgentgatewayBackend,
 // so traffic is token-metered by the LLM pipeline. Unmatched paths 404 at the gateway.
 func BuildHTTPRoute(model *v1alpha1.Model, identifiers []v1alpha1.Identifier, gatewayName, listenerName string) *gatewayv1.HTTPRoute {
@@ -66,11 +75,7 @@ func BuildHTTPRoute(model *v1alpha1.Model, identifiers []v1alpha1.Identifier, ga
 		Spec: gatewayv1.HTTPRouteSpec{
 			CommonRouteSpec: gatewayv1.CommonRouteSpec{
 				ParentRefs: []gatewayv1.ParentReference{
-					{
-						Name:        gatewayv1.ObjectName(gatewayName),
-						Namespace:   new(gatewayv1.Namespace(model.Namespace)),
-						SectionName: new(gatewayv1.SectionName(listenerName)),
-					},
+					parentRef(gatewayName, model.Namespace, listenerName),
 				},
 			},
 			Rules: []gatewayv1.HTTPRouteRule{

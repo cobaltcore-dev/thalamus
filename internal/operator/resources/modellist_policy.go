@@ -68,11 +68,7 @@ func BuildModelListRoute(gateway *gatewayv1.Gateway, listenerName string) *gatew
 		Spec: gatewayv1.HTTPRouteSpec{
 			CommonRouteSpec: gatewayv1.CommonRouteSpec{
 				ParentRefs: []gatewayv1.ParentReference{
-					{
-						Name:        gatewayv1.ObjectName(gateway.Name),
-						Namespace:   new(gatewayv1.Namespace(gateway.Namespace)),
-						SectionName: new(gatewayv1.SectionName(listenerName)),
-					},
+					parentRef(gateway.Name, gateway.Namespace, listenerName),
 				},
 			},
 			Rules: []gatewayv1.HTTPRouteRule{
