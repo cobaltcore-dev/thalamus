@@ -121,11 +121,22 @@ func TestBuildEngineDeployment(t *testing.T) {
 	if init[0].Image != modelDownloadImage {
 		t.Errorf("init container image:\ngot:  %q\nwant: %q", init[0].Image, modelDownloadImage)
 	}
+	sc = init[0].SecurityContext
+	if sc == nil || sc.RunAsUser == nil || *sc.RunAsUser != distrolessNobody {
+		t.Errorf("init container securityContext:\ngot:  %+v\nwant: runAsUser %d", sc, distrolessNobody)
+	}
+	if sc.AllowPrivilegeEscalation == nil || *sc.AllowPrivilegeEscalation {
+		t.Errorf("init container securityContext must not allow privilege escalation:\ngot:  %+v", sc)
+	}
+	if sc.ReadOnlyRootFilesystem == nil || !*sc.ReadOnlyRootFilesystem {
+		t.Errorf("init container securityContext must set a read-only root filesystem:\ngot:  %+v", sc)
+	}
 	if !slices.Equal(init[0].Command, []string{"uvx"}) {
 		t.Errorf("init container command:\ngot:  %v\nwant: [uvx]", init[0].Command)
 	}
 	wantArgs = []string{
-		"--from", "huggingface_hub", "hf", "download", "arnir0/Tiny-LLM", "--local-dir", "/models/base",
+		"--from", "huggingface_hub", "python", "-m", "huggingface_hub.cli.hf",
+		"download", "arnir0/Tiny-LLM", "--local-dir", "/models/base",
 		"--include", "*.safetensors", "--include", "*.json", "--include", "*.txt",
 		"--include", "*.model", "--include", "*.jinja",
 	}

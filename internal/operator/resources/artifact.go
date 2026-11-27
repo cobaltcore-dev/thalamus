@@ -19,7 +19,7 @@ const (
 	modelVolumeMountPath   = "/models"
 	baseModelPath          = modelVolumeMountPath + "/base"
 	draftModelPath         = modelVolumeMountPath + "/draft"
-	modelDownloadImage     = "ghcr.io/astral-sh/uv:python3.12-bookworm-slim"
+	modelDownloadImage     = "ghcr.io/astral-sh/uv:python3.12-dhi"
 	modelDownloadContainer = "model-download"
 )
 
@@ -41,9 +41,7 @@ const (
 	protocolModelPack   = "modelpack"
 )
 
-// downloadContainers returns one downloader container per weights fetch (base
-// and optional draft), using modctl for modelpack:// artifacts and the
-// Hugging Face CLI otherwise.
+// downloadContainers returns one downloader container per weights fetch (base and optional draft).
 func downloadContainers(artifact *v1alpha1.ModelArtifact) []corev1.Container {
 	fetches := []struct{ repoID, outputDir string }{
 		{artifact.BaseRepoID(), baseModelPath},
@@ -67,6 +65,13 @@ func downloadContainers(artifact *v1alpha1.ModelArtifact) []corev1.Container {
 		default:
 			containers = append(containers, huggingFaceContainer(name, fetch.repoID, fetch.outputDir))
 		}
+		containers[i].SecurityContext = hardenedContainerSecurityContext(distrolessNobody)
+		containers[i].Env = cacheEnv
+		// Scratch space for the read-only root filesystem.
+		containers[i].VolumeMounts = append(containers[i].VolumeMounts,
+			corev1.VolumeMount{Name: "cache", MountPath: "/cache"},
+			corev1.VolumeMount{Name: "tmp", MountPath: "/tmp"},
+		)
 	}
 	return containers
 }
@@ -79,14 +84,19 @@ func BuildArtifactDownloadJob(artifact *v1alpha1.ModelArtifact, name string) *ba
 			BackoffLimit: ptr.To[int32](3),
 			Template: corev1.PodTemplateSpec{
 				Spec: corev1.PodSpec{
-					RestartPolicy: corev1.RestartPolicyOnFailure,
-					Containers:    downloadContainers(artifact),
-					Volumes: []corev1.Volume{{
-						Name: modelVolumeName,
-						PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{
-							ClaimName: claim.ClaimName,
+					RestartPolicy:   corev1.RestartPolicyOnFailure,
+					SecurityContext: hardenedPodSecurityContext(distrolessNobody, new(distrolessNobody)),
+					Containers:      downloadContainers(artifact),
+					Volumes: []corev1.Volume{
+						{
+							Name: modelVolumeName,
+							PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{
+								ClaimName: claim.ClaimName,
+							},
 						},
-					}},
+						{Name: "cache", EmptyDir: &corev1.EmptyDirVolumeSource{}},
+						{Name: "tmp", EmptyDir: &corev1.EmptyDirVolumeSource{}},
+					},
 				},
 			},
 		},
@@ -103,20 +113,22 @@ func huggingFaceContainer(name, repoID, outputDir string) corev1.Container {
 		Image:   modelDownloadImage,
 		Command: []string{"uvx"},
 		Args: slices.Concat(
-			[]string{"--from", "huggingface_hub", "hf", "download", repoID, "--local-dir", outputDir},
+			// Invoked as a module since uv's console-script shims need /bin/sh, absent from distroless.
+			[]string{"--from", "huggingface_hub", "python", "-m", "huggingface_hub.cli.hf", "download", repoID, "--local-dir", outputDir},
 			patternArgs("--include"),
 		),
 		VolumeMounts: []corev1.VolumeMount{modelVolumeMount()},
 	}
 }
 
-// modelDownloadInitContainers returns the init containers that download the weights
-// into the pod-local model volume, reusing the engine's env and volume mounts.
+// modelDownloadInitContainers returns the init containers downloading weights into the pod-local model volume.
 func modelDownloadInitContainers(engine *corev1.Container, artifact *v1alpha1.ModelArtifact) []corev1.Container {
 	containers := downloadContainers(artifact)
 	for i := range containers {
 		containers[i].Env = engine.Env
-		containers[i].VolumeMounts = slices.Concat(engine.VolumeMounts, containers[i].VolumeMounts)
+		for _, m := range engine.VolumeMounts {
+			containers[i].VolumeMounts = setVolumeMount(containers[i].VolumeMounts, m)
+		}
 	}
 	return containers
 }
