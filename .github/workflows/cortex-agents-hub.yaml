@@ -32,5 +32,5 @@ permissions:
 
 jobs:
   cortex-agents:
-    uses: cobaltcore-dev/cortex/.github/workflows/cortex-agents-entry.yaml@4b55055cca236490ebcdf7a0e2c5de43f6860146
+    uses: cobaltcore-dev/cortex/.github/workflows/cortex-agents-entry.yaml@ccb81e86a1871e48a8b7d959ce1ddd62b71215bc
     secrets: inherit
