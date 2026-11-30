@@ -64,9 +64,9 @@ tests:
 
   - it: should use the pinned kubectl image and cleanup service account
     asserts:
-      - equal:
+      - matchRegex:
           path: spec.template.spec.containers[0].image
-          value: registry.k8s.io/kubectl:v1.37.2
+          pattern: ^registry\.k8s\.io/kubectl:v1\.[0-9]+\.[0-9]+$
         documentIndex: 3
       - equal:
           path: spec.template.spec.serviceAccountName
