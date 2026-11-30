@@ -28,6 +28,8 @@ jobs:
     steps:
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Set up Helm
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5
@@ -51,6 +53,8 @@ jobs:
     steps:
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Set up Helm
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5
@@ -79,6 +83,8 @@ jobs:
       # Tags that are not valid semver (branch, latest, SHA) are published as
       # 0.0.0-<tag> so they remain selectable via --version.
       - name: Package and push chart
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
         run: |
           set -euo pipefail
           dist="$(mktemp -d)"
@@ -94,4 +100,4 @@ jobs:
             helm push "${dist}/thalamus-${version}.tgz" \
               "oci://ghcr.io/${{ github.repository_owner }}/charts"
             echo "Pushed oci://ghcr.io/${{ github.repository_owner }}/charts/thalamus:${version} (appVersion ${tag})"
-          done <<< "${{ steps.meta.outputs.tags }}"
+          done <<< "${TAGS}"
