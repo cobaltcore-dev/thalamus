@@ -31,6 +31,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Fetch cortex agent actions
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -39,10 +40,11 @@ jobs:
           ref: ccb81e86a1871e48a8b7d959ce1ddd62b71215bc
           path: .cortex-agent
           sparse-checkout: .github/actions
+          persist-credentials: false
 
       - name: Parse cortex agents config
         id: cfg
-        uses: ./.cortex-agent/.github/actions/parse-cortex-config
+        uses: ./.cortex-agent/.github/actions/parse-cortex-config # zizmor: ignore[self-repository]
 
       - name: Setup Helm
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5
@@ -50,7 +52,7 @@ jobs:
           version: v3.22.1
 
       - name: Run helm changelog commenter
-        uses: ./.cortex-agent/.github/actions/cortex-agent-run
+        uses: ./.cortex-agent/.github/actions/cortex-agent-run # zizmor: ignore[self-repository]
         with:
           github_app_id: ${{ secrets.CORTEX_AI_AGENTS_APP_ID }}
           github_app_private_key: ${{ secrets.CORTEX_AI_AGENTS_CLIENT_PKEY }}

@@ -12,7 +12,6 @@ on:
 
 permissions:
   contents: read
-  actions: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -22,6 +21,9 @@ jobs:
   build:
     name: Build (operator image, helm chart)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
     timeout-minutes: 15
     outputs:
       image_tag: ${{ steps.meta.outputs.image_tag }}
@@ -29,6 +31,8 @@ jobs:
     steps:
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Compute artifact tags
         id: meta
@@ -95,6 +99,8 @@ jobs:
     steps:
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Create Kind cluster
         uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
@@ -181,6 +187,8 @@ jobs:
             --timeout=600s
 
       - name: Deploy Thalamus
+        env:
+          IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
         run: |
           flags=()
           if [ "${{ matrix.gateway_api }}" = "preinstalled" ]; then
@@ -199,7 +207,7 @@ jobs:
             --create-namespace \
             --wait \
             --timeout=600s \
-            --set operator.image.tag=${{ needs.build.outputs.image_tag }} \
+            --set operator.image.tag="${IMAGE_TAG}" \
             "${flags[@]}"
 
       - name: Verify disabled CRD dependencies were skipped
@@ -310,6 +318,8 @@ jobs:
     steps:
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Create Kind cluster
         uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
@@ -337,6 +347,8 @@ jobs:
             --name thalamus
 
       - name: Deploy Thalamus
+        env:
+          IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
         run: |
           helm upgrade --install thalamus \
             "${RUNNER_TEMP}/build-artifacts/thalamus-chart.tgz" \
@@ -344,7 +356,7 @@ jobs:
             --create-namespace \
             --wait \
             --timeout=600s \
-            --set operator.image.tag=${{ needs.build.outputs.image_tag }}
+            --set operator.image.tag="${IMAGE_TAG}"
 
       - name: Create inference gateway
         run: |

@@ -25,6 +25,7 @@ jobs:
         with:
           ref: ${{ github.head_ref }}
           token: ${{ secrets.GITHUB_TOKEN }}
+          persist-credentials: false
 
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
@@ -32,6 +33,8 @@ jobs:
           go-version-file: 'go.mod'
 
       - name: Sync agentgateway/api pin
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -eu
           api=github.com/agentgateway/agentgateway/api
@@ -55,4 +58,5 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add go.mod go.sum
           git commit -m "chore: sync agentgateway/api pin"
+          git config --local credential.helper '!f() { echo "username=x-access-token"; echo "password=${GITHUB_TOKEN}"; }; f'
           git push origin HEAD

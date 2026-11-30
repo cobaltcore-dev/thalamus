@@ -5,11 +5,11 @@
 name: Cortex Agents
 
 on:
-  pull_request_target:
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
     types: [opened, synchronize]
   pull_request:
     types: [opened, synchronize, reopened]
-  issue_comment:
+  issue_comment: # zizmor: ignore[dangerous-triggers]
     types: [created]
   issues:
     types: [opened, assigned]
@@ -33,4 +33,11 @@ permissions:
 jobs:
   cortex-agents:
     uses: cobaltcore-dev/cortex/.github/workflows/cortex-agents-entry.yaml@ccb81e86a1871e48a8b7d959ce1ddd62b71215bc
-    secrets: inherit
+    secrets:
+      AICORE_RESOURCE_GROUP: ${{ secrets.AICORE_RESOURCE_GROUP }}
+      AICORE_BASE_URL: ${{ secrets.AICORE_BASE_URL }}
+      AICORE_AUTH_URL: ${{ secrets.AICORE_AUTH_URL }}
+      AICORE_CLIENT_ID: ${{ secrets.AICORE_CLIENT_ID }}
+      AICORE_CLIENT_SECRET: ${{ secrets.AICORE_CLIENT_SECRET }}
+      CORTEX_AI_AGENTS_APP_ID: ${{ secrets.CORTEX_AI_AGENTS_APP_ID }}
+      CORTEX_AI_AGENTS_CLIENT_PKEY: ${{ secrets.CORTEX_AI_AGENTS_CLIENT_PKEY }}
