@@ -28,28 +28,9 @@ func TestBuildArtifactDownloadJob(t *testing.T) {
 	}
 
 	// The pod must run non-root with fsGroup for PVC write access.
-	psc := podSpec.SecurityContext
-	if psc == nil || psc.RunAsUser == nil || *psc.RunAsUser != distrolessNobody {
-		t.Errorf("pod securityContext:\ngot:  %+v\nwant: runAsUser %d", psc, distrolessNobody)
-	}
-	if psc.FSGroup == nil || *psc.FSGroup != distrolessNobody {
-		t.Errorf("pod securityContext fsGroup:\ngot:  %+v\nwant: %d", psc.FSGroup, distrolessNobody)
-	}
-	if psc.RunAsNonRoot == nil || !*psc.RunAsNonRoot {
-		t.Errorf("pod securityContext must set runAsNonRoot:\ngot:  %+v", psc)
-	}
+	checkHardenedPodSecurityContext(t, podSpec.SecurityContext, distrolessNobody, new(distrolessNobody))
 
 	c := podSpec.Containers[0]
-	sc := c.SecurityContext
-	if sc == nil || sc.RunAsUser == nil || *sc.RunAsUser != distrolessNobody {
-		t.Errorf("container securityContext:\ngot:  %+v\nwant: runAsUser %d", sc, distrolessNobody)
-	}
-	if sc.AllowPrivilegeEscalation == nil || *sc.AllowPrivilegeEscalation {
-		t.Errorf("container securityContext must not allow privilege escalation:\ngot:  %+v", sc)
-	}
-	if sc.ReadOnlyRootFilesystem == nil || !*sc.ReadOnlyRootFilesystem {
-		t.Errorf("container securityContext must set a read-only root filesystem:\ngot:  %+v", sc)
-	}
 
 	// The read-only root needs writable cache env and scratch mounts.
 	gotEnv := map[string]string{}
@@ -101,12 +82,6 @@ func TestBuildArtifactDownloadJob_DraftContainerIsHardened(t *testing.T) {
 	}
 
 	for _, c := range containers {
-		sc := c.SecurityContext
-		if sc == nil || sc.RunAsUser == nil || *sc.RunAsUser != distrolessNobody {
-			t.Errorf("container %q securityContext:\ngot:  %+v\nwant: runAsUser %d", c.Name, sc, distrolessNobody)
-		}
-		if sc.AllowPrivilegeEscalation == nil || *sc.AllowPrivilegeEscalation {
-			t.Errorf("container %q must not allow privilege escalation:\ngot:  %+v", c.Name, sc)
-		}
+		checkHardenedContainerSecurityContext(t, c.Name, c.SecurityContext, distrolessNobody)
 	}
 }

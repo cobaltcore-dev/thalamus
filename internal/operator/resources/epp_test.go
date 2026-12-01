@@ -16,7 +16,6 @@ import (
 )
 
 const (
-	wantEPPUID       = 65532
 	testRouterSAName = "thalamus-router"
 )
 
@@ -110,10 +109,8 @@ func TestBuildEPPDeployment(t *testing.T) {
 	if c.LivenessProbe == nil || c.ReadinessProbe == nil {
 		t.Error("missing default probes")
 	}
-	sc := c.SecurityContext
-	if sc == nil || sc.RunAsUser == nil || *sc.RunAsUser != wantEPPUID {
-		t.Errorf("container securityContext:\ngot:  %+v\nwant: runAsUser %d", sc, wantEPPUID)
-	}
+	checkHardenedPodSecurityContext(t, podSpec.SecurityContext, distrolessNobody, nil)
+	checkHardenedContainerSecurityContext(t, c.Name, c.SecurityContext, distrolessNobody)
 }
 
 func TestBuildEPPDeployment_ServiceAccountIsNotUserOverridable(t *testing.T) {
