@@ -16,8 +16,6 @@ import (
 	"github.com/cobaltcore-dev/thalamus/internal/operator/testutil"
 )
 
-const wantEngineUID = 65534
-
 func TestModelNames(t *testing.T) {
 	model := testutil.Fixture("tiny-llm", "default").BuildModel()
 	if model.EngineName() != "tiny-llm-engine" {
@@ -79,10 +77,8 @@ func TestBuildEngineDeployment(t *testing.T) {
 	if c.StartupProbe == nil || c.LivenessProbe == nil || c.ReadinessProbe == nil {
 		t.Error("missing default probes")
 	}
-	sc := c.SecurityContext
-	if sc == nil || sc.RunAsUser == nil || *sc.RunAsUser != wantEngineUID {
-		t.Errorf("container securityContext:\ngot:  %+v\nwant: runAsUser %d", sc, wantEngineUID)
-	}
+	checkHardenedPodSecurityContext(t, dep.Spec.Template.Spec.SecurityContext, ubuntuNobody, new(ubuntuNobody))
+	checkHardenedContainerSecurityContext(t, c.Name, c.SecurityContext, ubuntuNobody)
 
 	vols := map[string]corev1.Volume{}
 	for _, v := range dep.Spec.Template.Spec.Volumes {
@@ -115,23 +111,28 @@ func TestBuildEngineDeployment(t *testing.T) {
 	if len(init) != 1 {
 		t.Fatalf("init containers:\ngot:  %d\nwant: 1", len(init))
 	}
-	if init[0].Name != "model-download" {
-		t.Errorf("init container name:\ngot:  %q\nwant: model-download", init[0].Name)
+	c = init[0]
+	if c.Name != "model-download" {
+		t.Errorf("init container name:\ngot:  %q\nwant: model-download", c.Name)
 	}
-	if init[0].Image != modelDownloadImage {
-		t.Errorf("init container image:\ngot:  %q\nwant: %q", init[0].Image, modelDownloadImage)
+	if c.Image != modelDownloadImage {
+		t.Errorf("init container image:\ngot:  %q\nwant: %q", c.Image, modelDownloadImage)
 	}
-	if !slices.Equal(init[0].Command, []string{"uvx"}) {
-		t.Errorf("init container command:\ngot:  %v\nwant: [uvx]", init[0].Command)
+
+	if !slices.Equal(c.Command, []string{"uvx"}) {
+		t.Errorf("init container command:\ngot:  %v\nwant: [uvx]", c.Command)
 	}
 	wantArgs = []string{
-		"--from", "huggingface_hub", "hf", "download", "arnir0/Tiny-LLM", "--local-dir", "/models/base",
+		"--from", "huggingface_hub", "python", "-m", "huggingface_hub.cli.hf",
+		"download", "arnir0/Tiny-LLM", "--local-dir", "/models/base",
 		"--include", "*.safetensors", "--include", "*.json", "--include", "*.txt",
 		"--include", "*.model", "--include", "*.jinja",
 	}
-	if !slices.Equal(init[0].Args, wantArgs) {
-		t.Errorf("init container args:\ngot:  %v\nwant: %v", init[0].Args, wantArgs)
+	if !slices.Equal(c.Args, wantArgs) {
+		t.Errorf("init container args:\ngot:  %v\nwant: %v", c.Args, wantArgs)
 	}
+
+	checkHardenedContainerSecurityContext(t, c.Name, c.SecurityContext, distrolessNobody)
 }
 
 func TestBuildEngineDeployment_PVCArtifact(t *testing.T) {
