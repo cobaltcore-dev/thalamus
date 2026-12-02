@@ -502,7 +502,7 @@ func TestSyncHTTPRouteCondition_StaleMatches(t *testing.T) {
 	}
 
 	testutil.MustGet(t, c, "tiny-llm", testNamespace, model)
-	condition, err := r.syncHTTPRouteCondition(context.Background(), model, v1alpha1.Identifiers(model.Spec.Aliases, testutil.DefaultModelBaseRepoID))
+	condition, err := r.syncHTTPRouteCondition(context.Background(), model, testutil.Identifiers(model.Spec.Aliases))
 	if err != nil {
 		t.Fatalf("sync http route condition: %v", err)
 	}

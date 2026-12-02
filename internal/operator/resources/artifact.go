@@ -4,12 +4,13 @@
 package resources
 
 import (
-	"strings"
+	"fmt"
 
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 
 	"github.com/cobaltcore-dev/thalamus/api/v1alpha1"
+	"github.com/cobaltcore-dev/thalamus/internal/modelsource"
 )
 
 const (
@@ -20,44 +21,22 @@ const (
 	modelDownloadContainer = "model-download"
 )
 
-// modelFilePatterns limits downloads to weight, config and tokenizer files.
-var modelFilePatterns = []string{"*.safetensors", "*.json", "*.txt", "*.model", "*.jinja"}
-
-// patternArgs renders the patterns as repeated flag pairs, e.g. --include or --patterns.
-func patternArgs(flag string) []string {
-	args := make([]string, 0, len(modelFilePatterns)*2)
-	for _, p := range modelFilePatterns {
-		args = append(args, flag, p)
-	}
-	return args
-}
-
-// Protocols supported in spec.base and spec.draft.
-const (
-	protocolModelPack = "modelpack"
-)
-
 // downloadContainers returns one downloader container per weights fetch (base and optional draft).
-func downloadContainers(artifact *v1alpha1.ModelArtifact) []corev1.Container {
+func downloadContainers(sources modelsource.Sources) []corev1.Container {
 	containers := []corev1.Container{
-		downloadContainer(modelDownloadContainer, artifact.Spec.Base, baseModelPath),
+		downloadContainer(modelDownloadContainer, sources.Base, baseModelPath),
 	}
-	if artifact.DraftRepoID() != "" {
+	if sources.Draft != nil {
 		containers = append(containers,
-			downloadContainer(modelDownloadContainer+"-draft", *artifact.Spec.Draft, draftModelPath))
+			downloadContainer(modelDownloadContainer+"-draft", sources.Draft, draftModelPath))
 	}
 	return containers
 }
 
-// downloadContainer returns the downloader container for one weights fetch.
-func downloadContainer(name, source, outputDir string) corev1.Container {
-	var container corev1.Container
-	switch protocol, repoID, _ := strings.Cut(source, "://"); protocol {
-	case protocolModelPack:
-		container = modelPackContainer(repoID, outputDir)
-	default:
-		container = huggingFaceContainer(repoID, outputDir)
-	}
+// downloadContainer applies common hardening and volume configuration to a
+// parsed source.
+func downloadContainer(name string, source modelsource.Source, outputDir string) corev1.Container {
+	container := source.Container(outputDir)
 	container.Name = name
 	container.SecurityContext = hardenedContainerSecurityContext(distrolessNobody)
 	container.Env = cacheEnv
@@ -71,7 +50,12 @@ func downloadContainer(name, source, outputDir string) corev1.Container {
 }
 
 // BuildArtifactDownloadJob returns the artifact's prefetch Job.
-func BuildArtifactDownloadJob(artifact *v1alpha1.ModelArtifact, name string) *batchv1.Job {
+func BuildArtifactDownloadJob(artifact *v1alpha1.ModelArtifact, name string) (*batchv1.Job, error) {
+	sources, err := modelsource.ParseArtifact(artifact)
+	if err != nil {
+		return nil, fmt.Errorf("parse artifact sources: %w", err)
+	}
+	containers := downloadContainers(sources)
 	claim := artifact.Spec.Volume
 	job := &batchv1.Job{
 		Spec: batchv1.JobSpec{
@@ -80,7 +64,7 @@ func BuildArtifactDownloadJob(artifact *v1alpha1.ModelArtifact, name string) *ba
 				Spec: corev1.PodSpec{
 					RestartPolicy:   corev1.RestartPolicyOnFailure,
 					SecurityContext: hardenedPodSecurityContext(distrolessNobody, new(distrolessNobody)),
-					Containers:      downloadContainers(artifact),
+					Containers:      containers,
 					Volumes: []corev1.Volume{
 						{
 							Name: modelVolumeName,
@@ -97,12 +81,12 @@ func BuildArtifactDownloadJob(artifact *v1alpha1.ModelArtifact, name string) *ba
 	}
 	job.Name = name
 	job.Namespace = artifact.Namespace
-	return job
+	return job, nil
 }
 
 // modelDownloadInitContainers returns the init containers downloading weights into the pod-local model volume.
-func modelDownloadInitContainers(engine *corev1.Container, artifact *v1alpha1.ModelArtifact) []corev1.Container {
-	containers := downloadContainers(artifact)
+func modelDownloadInitContainers(engine *corev1.Container, sources modelsource.Sources) []corev1.Container {
+	containers := downloadContainers(sources)
 	for i := range containers {
 		containers[i].Env = engine.Env
 		for _, m := range engine.VolumeMounts {

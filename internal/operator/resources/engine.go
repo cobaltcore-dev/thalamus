@@ -4,6 +4,7 @@
 package resources
 
 import (
+	"fmt"
 	"slices"
 
 	appsv1 "k8s.io/api/apps/v1"
@@ -12,6 +13,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/intstr"
 
 	"github.com/cobaltcore-dev/thalamus/api/v1alpha1"
+	"github.com/cobaltcore-dev/thalamus/internal/modelsource"
 	"github.com/cobaltcore-dev/thalamus/internal/operator/resources/helpers"
 )
 
@@ -23,6 +25,11 @@ const ubuntuNobody int64 = 65534
 
 // BuildEngineDeployment returns the desired Deployment for the inference engine.
 func BuildEngineDeployment(model *v1alpha1.Model, artifact *v1alpha1.ModelArtifact) (*appsv1.Deployment, error) {
+	sources, err := modelsource.ParseArtifact(artifact)
+	if err != nil {
+		return nil, fmt.Errorf("parse artifact sources: %w", err)
+	}
+
 	// TODO: defaulted fields can't be cleared from the engine configuration in the Model CR
 	podSpec, err := helpers.MergePodSpecs(defaultEnginePodSpec(), &model.Spec.Serving.Engine)
 	if err != nil {
@@ -41,12 +48,12 @@ func BuildEngineDeployment(model *v1alpha1.Model, artifact *v1alpha1.ModelArtifa
 		} else {
 			podSpec.Volumes = setVolume(podSpec.Volumes, modelEmptyDirVolume())
 			// Prepend so the weights are in place before any user init container runs.
-			podSpec.InitContainers = append(modelDownloadInitContainers(c, artifact), podSpec.InitContainers...)
+			podSpec.InitContainers = append(modelDownloadInitContainers(c, sources), podSpec.InitContainers...)
 		}
 		c.VolumeMounts = setVolumeMount(c.VolumeMounts, modelVolumeMount())
 		// Prepend the model path after the merge so user args cannot drop it.
 		c.Args = append([]string{baseModelPath}, c.Args...)
-		if artifact.DraftRepoID() != "" {
+		if artifact.Spec.Draft != nil {
 			// Append last so the artifact's draft overrides any user-provided --spec-model.
 			c.Args = append(c.Args, "--spec-model="+draftModelPath)
 		}

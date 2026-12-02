@@ -12,6 +12,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/intstr"
 
 	"github.com/cobaltcore-dev/thalamus/api/v1alpha1"
+	"github.com/cobaltcore-dev/thalamus/internal/modelsource"
 	"github.com/cobaltcore-dev/thalamus/internal/operator/resources/helpers"
 	"github.com/cobaltcore-dev/thalamus/internal/operator/testutil"
 )
@@ -115,8 +116,8 @@ func TestBuildEngineDeployment(t *testing.T) {
 	if c.Name != "model-download" {
 		t.Errorf("init container name:\ngot:  %q\nwant: model-download", c.Name)
 	}
-	if c.Image != modelDownloadImage {
-		t.Errorf("init container image:\ngot:  %q\nwant: %q", c.Image, modelDownloadImage)
+	if c.Image != modelsource.HuggingFaceDownloadImage {
+		t.Errorf("init container image:\ngot:  %q\nwant: %q", c.Image, modelsource.HuggingFaceDownloadImage)
 	}
 
 	if !slices.Equal(c.Command, []string{"uvx"}) {

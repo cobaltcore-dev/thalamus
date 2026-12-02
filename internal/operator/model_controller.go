@@ -25,6 +25,7 @@ import (
 	agentgatewayv1alpha1 "github.com/agentgateway/agentgateway/controller/api/v1alpha1/agentgateway"
 
 	"github.com/cobaltcore-dev/thalamus/api/v1alpha1"
+	"github.com/cobaltcore-dev/thalamus/internal/modelsource"
 	"github.com/cobaltcore-dev/thalamus/internal/operator/resources"
 )
 
@@ -55,7 +56,10 @@ func (r *ModelReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl
 	}
 
 	before := model.DeepCopy()
-	identifiers := modelIdentifiers(model, artifact)
+	identifiers, err := modelIdentifiers(model, artifact)
+	if err != nil {
+		return ctrl.Result{}, fmt.Errorf("resolve identifiers for model %s: %w", client.ObjectKeyFromObject(model), err)
+	}
 	usable := isArtifactUsable(artifact) || model.Spec.Replicas == 0
 	var applyErr error
 	if usable {
@@ -104,14 +108,18 @@ func (r *ModelReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl
 	return ctrl.Result{}, errors.Join(reconcileErr, patchErr)
 }
 
-func modelIdentifiers(model *v1alpha1.Model, artifact *v1alpha1.ModelArtifact) []v1alpha1.Identifier {
+func modelIdentifiers(model *v1alpha1.Model, artifact *v1alpha1.ModelArtifact) ([]v1alpha1.Identifier, error) {
 	if isArtifactUsable(artifact) {
-		return v1alpha1.Identifiers(model.Spec.Aliases, artifact.BaseRepoID())
+		sources, err := modelsource.ParseArtifact(artifact)
+		if err != nil {
+			return nil, err
+		}
+		return sources.Identifiers(model.Spec.Aliases), nil
 	}
 	if model.Spec.Replicas > 0 {
-		return model.Status.Identifiers
+		return model.Status.Identifiers, nil
 	}
-	return nil
+	return nil, nil
 }
 
 func isArtifactUsable(artifact *v1alpha1.ModelArtifact) bool {

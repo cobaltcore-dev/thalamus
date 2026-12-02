@@ -4,8 +4,6 @@
 package v1alpha1
 
 import (
-	"strings"
-
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -175,29 +173,6 @@ func (m *Model) SetReady(status metav1.ConditionStatus, reason ModelReason, mess
 		Message:            message,
 		ObservedGeneration: m.Generation,
 	})
-}
-
-// Identifiers returns the model identifiers exposed by aliases, or the base
-// repository ID when no aliases are set.
-func Identifiers(aliases []string, baseRepoID string) []Identifier {
-	names := aliases
-	if len(names) == 0 {
-		if baseRepoID == "" {
-			return nil
-		}
-		names = []string{baseRepoID}
-	}
-
-	ownedBy := baseRepoID
-	if before, _, found := strings.Cut(baseRepoID, "/"); found {
-		ownedBy = before
-	}
-
-	identifiers := make([]Identifier, len(names))
-	for i, name := range names {
-		identifiers[i] = Identifier{Name: name, OwnedBy: ownedBy}
-	}
-	return identifiers
 }
 
 // EngineName returns the Kubernetes resource name for the model's inference engine.

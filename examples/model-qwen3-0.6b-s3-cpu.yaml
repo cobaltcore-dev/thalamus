@@ -1,0 +1,56 @@
+# Copyright SAP SE
+# SPDX-License-Identifier: Apache-2.0
+
+# A CPU-suitable Model that pulls weights anonymously from Ray's public S3
+# bucket. E2E uses the default bucket/prefix identifier.
+---
+apiVersion: thalamus.cloud/v1alpha1
+kind: ModelArtifact
+metadata:
+  name: qwen3-0-6b-s3
+  namespace: thalamus
+spec:
+  base: s3://s3.us-west-2.amazonaws.com/air-example-data/rayllm-ossci/qwen3-0.6b
+---
+apiVersion: thalamus.cloud/v1alpha1
+kind: Model
+metadata:
+  name: qwen3-0-6b-s3
+  namespace: thalamus
+spec:
+  replicas: 1
+  artifactRef:
+    name: qwen3-0-6b-s3
+  serving:
+    engine:
+      containers:
+        - name: engine
+          image: docker.io/vllm/vllm-openai-cpu:v0.27.0
+          args:
+            - --max-model-len=512
+            - --max-num-seqs=1
+            - --enforce-eager
+            - --default-chat-template-kwargs={"enable_thinking":false}
+          env:
+            - name: VLLM_CPU_KVCACHE_SPACE
+              value: "2"
+            - name: VLLM_CPU_OMP_THREADS_BIND
+              value: nobind
+          resources:
+            requests:
+              cpu: 2000m
+              memory: 6Gi
+            limits:
+              cpu: 4000m
+              memory: 8Gi
+    router:
+      containers:
+        - name: router
+          image: ghcr.io/llm-d/llm-d-router-endpoint-picker:v1.0.0
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 200m
+              memory: 512Mi

@@ -10,6 +10,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 
 	"github.com/cobaltcore-dev/thalamus/api/v1alpha1"
+	"github.com/cobaltcore-dev/thalamus/internal/modelsource"
 	"github.com/cobaltcore-dev/thalamus/internal/operator/testutil"
 )
 
@@ -17,7 +18,10 @@ func TestBuildArtifactDownloadJob(t *testing.T) {
 	model, artifact := testutil.Fixture("tiny-llm", "default").Build()
 	artifact.Spec.Volume = &v1alpha1.ModelArtifactVolume{ClaimName: "model-data"}
 
-	job := BuildArtifactDownloadJob(artifact, artifact.DownloadJobName())
+	job, err := BuildArtifactDownloadJob(artifact, artifact.DownloadJobName())
+	if err != nil {
+		t.Fatalf("BuildArtifactDownloadJob: %v", err)
+	}
 	podSpec := job.Spec.Template.Spec
 
 	if job.Name != artifact.DownloadJobName() || job.Namespace != model.Namespace {
@@ -76,7 +80,10 @@ func TestBuildArtifactDownloadJob_DraftContainerIsHardened(t *testing.T) {
 		Draft("hf://arnir0/Tiny-Draft").Build()
 	artifact.Spec.Volume = &v1alpha1.ModelArtifactVolume{ClaimName: "model-data"}
 
-	job := BuildArtifactDownloadJob(artifact, artifact.DownloadJobName())
+	job, err := BuildArtifactDownloadJob(artifact, artifact.DownloadJobName())
+	if err != nil {
+		t.Fatalf("BuildArtifactDownloadJob: %v", err)
+	}
 	containers := job.Spec.Template.Spec.Containers
 	if len(containers) != 2 {
 		t.Fatalf("containers:\ngot:  %d\nwant: 2", len(containers))
@@ -103,14 +110,14 @@ func TestBuildEngineDeployment_MixedProtocols(t *testing.T) {
 
 	// Base and draft resolve their protocols independently.
 	base, draft := init[0], init[1]
-	if base.Image != modelPackImage {
-		t.Errorf("base container image:\ngot:  %q\nwant: %q", base.Image, modelPackImage)
+	if base.Image != modelsource.ModelPackImage {
+		t.Errorf("base container image:\ngot:  %q\nwant: %q", base.Image, modelsource.ModelPackImage)
 	}
 	if !slices.Contains(base.Args, "ghcr.io/modelpack/tiny-qwen:latest") {
 		t.Errorf("base container args:\ngot:  %v", base.Args)
 	}
-	if draft.Image != modelDownloadImage {
-		t.Errorf("draft container image:\ngot:  %q\nwant: %q", draft.Image, modelDownloadImage)
+	if draft.Image != modelsource.HuggingFaceDownloadImage {
+		t.Errorf("draft container image:\ngot:  %q\nwant: %q", draft.Image, modelsource.HuggingFaceDownloadImage)
 	}
 	if !slices.Contains(draft.Args, "arnir0/Tiny-Draft") {
 		t.Errorf("draft container args:\ngot:  %v", draft.Args)

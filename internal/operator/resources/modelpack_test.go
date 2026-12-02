@@ -5,38 +5,14 @@ package resources
 
 import (
 	"slices"
-	"strings"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
 
 	"github.com/cobaltcore-dev/thalamus/api/v1alpha1"
+	"github.com/cobaltcore-dev/thalamus/internal/modelsource"
 	"github.com/cobaltcore-dev/thalamus/internal/operator/testutil"
 )
-
-func TestModelPackContainerArgs(t *testing.T) {
-	got := modelPackContainer("ghcr.io/modelpack/tiny-qwen:latest", baseModelPath).Args
-	want := []string{
-		"fetch",
-		"--storage-dir", modelPackStorageDir,
-		"--log-dir", modelPackLogDir,
-		"--output", baseModelPath,
-		"ghcr.io/modelpack/tiny-qwen:latest",
-		"--patterns", "*.safetensors",
-		"--patterns", "*.json",
-		"--patterns", "*.txt",
-		"--patterns", "*.model",
-		"--patterns", "*.jinja",
-	}
-	if !slices.Equal(got, want) {
-		t.Errorf("modelPackContainer args:\ngot:  %v\nwant: %v", got, want)
-	}
-	for _, a := range got {
-		if strings.Contains(a, "modelpack://") {
-			t.Errorf("modelPackContainer args must strip the modelpack:// scheme:\ngot: %v", got)
-		}
-	}
-}
 
 func TestModelPackContainers(t *testing.T) {
 	draft := "modelpack://ghcr.io/modelpack/tiny-draft:latest"
@@ -47,7 +23,7 @@ func TestModelPackContainers(t *testing.T) {
 		},
 	}
 
-	containers := downloadContainers(artifact)
+	containers := downloadContainers(testutil.Sources(artifact))
 	if len(containers) != 2 {
 		t.Fatalf("with draft: got %d containers, want 2", len(containers))
 	}
@@ -59,8 +35,8 @@ func TestModelPackContainers(t *testing.T) {
 		if c.Name != want.name {
 			t.Errorf("container %d name:\ngot:  %q\nwant: %q", i, c.Name, want.name)
 		}
-		if c.Image != modelPackImage {
-			t.Errorf("container %q image:\ngot:  %q\nwant: %q", c.Name, c.Image, modelPackImage)
+		if c.Image != modelsource.ModelPackImage {
+			t.Errorf("container %q image:\ngot:  %q\nwant: %q", c.Name, c.Image, modelsource.ModelPackImage)
 		}
 		if c.Command != nil {
 			t.Errorf("container %q must rely on the image entrypoint, got command %v", c.Name, c.Command)
@@ -71,7 +47,8 @@ func TestModelPackContainers(t *testing.T) {
 	}
 
 	artifact.Spec.Draft = nil
-	if got := len(downloadContainers(artifact)); got != 1 {
+	containers = downloadContainers(testutil.Sources(artifact))
+	if got := len(containers); got != 1 {
 		t.Errorf("without draft: got %d containers, want 1", got)
 	}
 }

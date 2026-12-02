@@ -4,8 +4,6 @@
 package v1alpha1
 
 import (
-	"strings"
-
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
@@ -39,13 +37,13 @@ type ModelArtifactStatus struct {
 type ModelArtifactSpec struct {
 	// Base is the remote location of the base model weights.
 	// +kubebuilder:validation:MaxLength=2048
-	// +kubebuilder:validation:XValidation:rule="self.matches('^hf://[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$') || self.matches('^modelpack://[a-z0-9.-]+(:[0-9]+)?(/[a-z0-9][a-z0-9._-]*)+(:[A-Za-z0-9_][A-Za-z0-9._-]{0,127})?(@[A-Za-z0-9]+:[A-Fa-f0-9]{32,})?$')",message="spec.base must be an hf://<org>/<repo> or modelpack://<registry>/<path>[:tag][@digest] URL"
+	// +kubebuilder:validation:XValidation:rule="self.matches('^hf://[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$') || self.matches('^modelpack://[a-z0-9.-]+(:[0-9]+)?(/[a-z0-9][a-z0-9._-]*)+(:[A-Za-z0-9_][A-Za-z0-9._-]{0,127})?(@[A-Za-z0-9]+:[A-Fa-f0-9]{32,})?$') || self.matches('^s3://[^/?#@%]+/[^/?#@%]+/([^?#%]|%[0-9A-Fa-f]{2})+$')",message="spec.base must be an hf://<org>/<repo>, modelpack://<registry>/<path>[:tag][@digest], or s3://<endpoint>/<bucket>/<prefix> URL without query or fragment"
 	Base string `json:"base"`
 
 	// Draft is the optional remote location of the draft model weights.
 	// +kubebuilder:validation:Optional
 	// +kubebuilder:validation:MaxLength=2048
-	// +kubebuilder:validation:XValidation:rule="self.matches('^hf://[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$') || self.matches('^modelpack://[a-z0-9.-]+(:[0-9]+)?(/[a-z0-9][a-z0-9._-]*)+(:[A-Za-z0-9_][A-Za-z0-9._-]{0,127})?(@[A-Za-z0-9]+:[A-Fa-f0-9]{32,})?$')",message="spec.draft must be an hf://<org>/<repo> or modelpack://<registry>/<path>[:tag][@digest] URL"
+	// +kubebuilder:validation:XValidation:rule="self.matches('^hf://[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$') || self.matches('^modelpack://[a-z0-9.-]+(:[0-9]+)?(/[a-z0-9][a-z0-9._-]*)+(:[A-Za-z0-9_][A-Za-z0-9._-]{0,127})?(@[A-Za-z0-9]+:[A-Fa-f0-9]{32,})?$') || self.matches('^s3://[^/?#@%]+/[^/?#@%]+/([^?#%]|%[0-9A-Fa-f]{2})+$')",message="spec.draft must be an hf://<org>/<repo>, modelpack://<registry>/<path>[:tag][@digest], or s3://<endpoint>/<bucket>/<prefix> URL without query or fragment"
 	Draft *string `json:"draft,omitempty"`
 
 	// Volume selects a PVC for prefetching. Without one the engine downloads weights.
@@ -82,29 +80,6 @@ type ModelArtifactList struct {
 	metav1.TypeMeta `json:",inline"`
 	metav1.ListMeta `json:"metadata,omitempty"`
 	Items           []ModelArtifact `json:"items"`
-}
-
-// BaseRepoID returns the base model identifier without its scheme.
-func (a *ModelArtifact) BaseRepoID() string {
-	return stripScheme(a.Spec.Base)
-}
-
-// DraftRepoID returns the draft model identifier without its scheme,
-// or an empty string when no draft is configured.
-func (a *ModelArtifact) DraftRepoID() string {
-	if a.Spec.Draft == nil {
-		return ""
-	}
-	return stripScheme(*a.Spec.Draft)
-}
-
-// stripScheme removes the "<scheme>://" prefix from a weights URL, leaving the
-// bare repository identifier shared by every source type.
-func stripScheme(url string) string {
-	if _, rest, ok := strings.Cut(url, "://"); ok {
-		return rest
-	}
-	return url
 }
 
 // UsesPVC reports whether the artifact prefetches to a PVC.

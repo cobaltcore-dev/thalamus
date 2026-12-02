@@ -9,14 +9,35 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 
 	"github.com/cobaltcore-dev/thalamus/api/v1alpha1"
+	"github.com/cobaltcore-dev/thalamus/internal/modelsource"
 )
 
 const (
 	// DefaultModelBase is the base weights location used by test fixtures.
 	DefaultModelBase = "hf://arnir0/Tiny-LLM"
-	// DefaultModelBaseRepoID is the base model identifier used by test fixtures.
-	DefaultModelBaseRepoID = "arnir0/Tiny-LLM"
 )
+
+// Identifiers returns identifiers for the default fixture source.
+func Identifiers(aliases []string) []v1alpha1.Identifier {
+	return identifiers(DefaultModelBase, aliases)
+}
+
+func identifiers(raw string, aliases []string) []v1alpha1.Identifier {
+	source, err := modelsource.Parse(raw)
+	if err != nil {
+		panic(err)
+	}
+	return modelsource.Sources{Base: source}.Identifiers(aliases)
+}
+
+// Sources returns the parsed base and draft sources for an artifact.
+func Sources(artifact *v1alpha1.ModelArtifact) modelsource.Sources {
+	sources, err := modelsource.ParseArtifact(artifact)
+	if err != nil {
+		panic(err)
+	}
+	return sources
+}
 
 // ModelBuilder builds a Model and its ModelArtifact test fixture.
 type ModelBuilder struct {
@@ -81,7 +102,7 @@ func (b *ModelBuilder) Draft(draft string) *ModelBuilder {
 
 // BuildModel returns the configured Model fixture.
 func (b *ModelBuilder) BuildModel() *v1alpha1.Model {
-	b.model.Status.Identifiers = v1alpha1.Identifiers(b.model.Spec.Aliases, b.artifact.BaseRepoID())
+	b.model.Status.Identifiers = identifiers(b.artifact.Spec.Base, b.model.Spec.Aliases)
 	return b.model
 }
 

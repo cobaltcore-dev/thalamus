@@ -398,7 +398,7 @@ func TestReconcile_PublishesIdentifiersOnlyWhenReady(t *testing.T) {
 	reconcileModelOnce(t, r, "tiny-llm")
 
 	testutil.MustGet(t, c, "tiny-llm", testNamespace, updated)
-	want := v1alpha1.Identifiers(model.Spec.Aliases, testutil.DefaultModelBaseRepoID)
+	want := testutil.Identifiers(model.Spec.Aliases)
 	if !slices.Equal(updated.Status.Identifiers, want) {
 		t.Errorf("identifiers after Ready:\ngot:  %v\nwant: %v", updated.Status.Identifiers, want)
 	}

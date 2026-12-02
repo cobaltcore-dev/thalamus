@@ -130,7 +130,10 @@ func jobFailed(job *batchv1.Job) bool {
 
 // syncDownloadJob applies the artifact's download Job.
 func (r *ModelArtifactReconciler) syncDownloadJob(ctx context.Context, artifact *v1alpha1.ModelArtifact) error {
-	job := resources.BuildArtifactDownloadJob(artifact, artifact.DownloadJobName())
+	job, err := resources.BuildArtifactDownloadJob(artifact, artifact.DownloadJobName())
+	if err != nil {
+		return fmt.Errorf("build download Job for model artifact %s/%s: %w", artifact.Namespace, artifact.Name, err)
+	}
 	if err := applyOwned(ctx, r.Client, r.Scheme, artifact, job); err != nil {
 		return fmt.Errorf("apply download Job for model artifact %s/%s: %w", artifact.Namespace, artifact.Name, err)
 	}
