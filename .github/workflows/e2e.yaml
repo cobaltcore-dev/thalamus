@@ -346,6 +346,23 @@ jobs:
           kind load image-archive "${RUNNER_TEMP}/build-artifacts/operator-image.tar" \
             --name thalamus
 
+      - name: Enforce restricted pod security
+        run: |
+          kubectl create namespace thalamus
+          kubectl label --overwrite namespace thalamus \
+            pod-security.kubernetes.io/enforce=restricted \
+            pod-security.kubernetes.io/warn=restricted \
+            pod-security.kubernetes.io/audit=restricted
+          if kubectl run nonhardened --namespace thalamus \
+            --image=docker.io/library/busybox:1.37 \
+            --restart=Never --command -- true --dry-run=server 2>&1 \
+            | grep -q 'violates PodSecurity "restricted:latest"'; then
+            echo "PASS: non-hardened Pod denied at admission"
+          else
+            echo "FAIL: non-hardened Pod was not denied with the expected message"
+            exit 1
+          fi
+
       - name: Deploy Thalamus
         env:
           IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
