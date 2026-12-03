@@ -4,11 +4,7 @@
 
 ## Purpose and scope
 
-Thalamus meters and persists per-user inference usage as raw token counts and normalized Thalamus Consumption Units (TCU). It enforces applicable consumption limits. Users inspect consumption and allowances and set personal quotas through the organization's primary usage/billing and quota system.
-
-Thalamus supplies metering, persistence, and common integration capabilities. An external, organization-specific component exchanges data with the central system. Monetary billing and chargeback are outside Thalamus.
-
-This capability applies to standalone, disconnected, and federated inference in scenarios 1-3. The platform manages infrastructure allocations and quotas separately from inference-service limits.
+Thalamus meters, persists, and limits per-user inference usage in raw token counts and Thalamus Consumption Units (TCU). An external adapter connects the organization's primary usage/quota system, where users inspect allowances and set personal quotas. Monetary billing/chargeback remain external. Scenarios 1-3 include disconnected and federated inference; infrastructure quotas are separate.
 
 ## Responsibilities
 
@@ -33,13 +29,11 @@ Users must be told clearly when a limit prevents inference. The common integrati
 
 ### Metering and durable records
 
-Thalamus must retain runtime-reported token counts and calculate TCU for each token type, including input and output. Each model deployment supplies conversion factors by token type. TCU equals the reported token count multiplied by its factor.
-
-TCU is a factor-based consumption measure for comparing compute-intensive and lightweight models. It does not measure actual compute time or monetary value. The organization's billing system can apply a static currency factor to TCU; this conversion remains outside Thalamus.
+Thalamus must retain runtime-reported counts and calculate TCU for each token type, including input/output, using deployment-supplied factors: TCU = reported token count × factor. TCU compares model consumption, not measured compute time or monetary value. An external billing system may apply a static currency factor.
 
 Thalamus must persist raw counts and TCU in full per-request records and provide totals by user, tenant where available, and model. Records must identify the deployment and factors used so historical TCU remains explainable after configuration changes. Missing or incomplete usage must not appear as verified zero consumption.
 
-Records must retain identity attribution, model/source identity, timing, request outcome, reported usage, and correlation information for reconciliation. They exclude prompts, responses, and credentials. Exact fields and accounting for failed, cancelled, retried, or incompletely reported requests remain TBD.
+Records must retain identity attribution, model/source identity, timing, outcome, reported usage, and correlation for reconciliation. Confidential content is excluded under CAP-12. Exact fields and failed/cancelled/retried/incomplete-request accounting remain TBD.
 
 Records and accounting continuity must survive restarts, model removal, and renaming for a configurable retention period. Quota-period resets must not erase usage history.
 
@@ -55,7 +49,7 @@ Integration access must protect user/tenant information. Accounting-retrieval an
 
 Disconnected sites must have locally available accounting storage and quota dependencies within permitted connectivity, without continuous public-internet dependence.
 
-### TODO: Central quota synchronization
+### Central quota synchronization
 
 The product owner and integration stakeholders must define how centrally managed quotas reach Thalamus and stay consistent with cached enforcement. This integration is required.
 
@@ -69,17 +63,10 @@ Records must carry cross-instance correlation information linking the same infer
 
 Local and remote limits remain independent under [CAP-07](CAP07_federated_inference_access.md); quota balances need not be synchronized. Missing remote usage, interrupted streams, retries, and duplicate delivery remain TBD.
 
-## Observable acceptance outcomes
-
-- Token budgets, request-rate limits, and concurrency limits constrain consumption; personal quotas cannot relax operator limits.
-- Users inspect usage and manage personal quotas through their organization's primary system, using an external integration with Thalamus.
-- Model-deployment factors produce TCU separately for each token type. Raw counts, TCU, and the factors used remain available in per-request records and totals across restarts and model removal for the configured retention period.
-- Internal persistence failure stops inference and produces a visible failure state; external reporting failures leave durable records available for retry.
-- The authorized customer-managed integration can retrieve raw token counts and TCU through the internal REST API and supply centrally managed quotas. Inference users use the organization's primary system instead.
-- Federated runtime and router records preserve matching raw counts, TCU, conversion context, and correlation information despite differing local and remote identities.
-
 ## Related capabilities and remaining decisions
 
-- CAP-01 distinguishes advertised limits and pricing from personal allowances; CAP-02 defines usage-bearing responses and quota-denial outcomes. CAP-03 covers supplying TCU factors through model-deployment configuration.
-- CAP-08 supplies trusted consumption identity; CAP-09 requires per-user quotas for shared serving. CAP-12 covers accounting diagnostics, CAP-15 data protection, and CAP-17 failure and recovery behavior.
-- TCU-based quotas, factor validation and changes, missing-factor handling, token-type coverage, precision/rounding, accounting fields, retention settings, aggregation/retrieval rules, reporting completeness, overrun tolerance, and federated reconciliation remain TBD alongside quota synchronization. Currency conversion and billing-system implementation remain outside Thalamus.
+CAP-01 advertised prices/limits are separate from enforced allowances. CAP-02 governs usage-bearing responses, CAP-03 deployment factors, CAP-08 trusted identity, CAP-09 sharing, CAP-12 diagnostics, CAP-15 data protection, and CAP-17 recovery.
+
+Open decisions: quota synchronization; TCU quotas; factor validation/changes/missing factors; token types and precision/rounding; record fields, retention, aggregation/retrieval, and completeness; overrun tolerance; federated reconciliation. Currency conversion and billing implementation remain external.
+
+**Sources:** [Rate-limiting integration](../../website/gateway-integrations.md#rate-limiting), [token counting](../../website/gateway-integrations.md#token-counting).

@@ -2,29 +2,17 @@
 
 > **Status:** Draft for review. The high-level need is confirmed. These requirements describe intended behavior, not current implementation or release commitments.
 
-Questions: Keep "remote" or just thalamus instance?
-Bezeichnungen: Hackathon Gardener
-Deployment / Rechte persönliche custom models, handling
-
 ## Purpose and intended outcome
 
-Inference users can discover and invoke models from independently operated remote Thalamus instances through a common local interface. They select distinguishable model identifiers without configuring an endpoint or remote credential for each instance.
-
-Federation aggregates inference access. Model execution and remote workload management remain outside this capability. Remote model maintainers retain deployment authority; remote service operators retain control of access, capacity, and operation.
-
-Federation must make it explicit that invoking a remote model sends prompts, context, and other inference inputs beyond the local deployment perimeter.
+Users discover and invoke remote Thalamus offerings through one local interface and distinguishable identifiers, without per-instance endpoints or remote credentials. Execution and deployment authority stay remote. Federation must disclose that prompts, context, and other inputs cross the local perimeter.
 
 ## Scope and product boundaries
 
-- Federation connects to remote Thalamus instances. Arbitrary third-party inference services and direct inference-engine connections are outside scope.
-- The federated access component exposes OpenAI-compatible and Anthropic-compatible inference interfaces. A request is forwarded only when the selected remote model supports the requested API format and operation.
-- Translation between OpenAI and Anthropic formats is outside scope. A model may support only one of the interfaces.
-- Federation must be independently operable as a standalone component. Local serving must work without it. Integration with common discovery and inference is a product requirement; internal structure is a separate design decision.
-- In a federated Thalamus deployment, users must be able to discover local and permitted remote models together and invoke them through the common interface, with their execution boundaries distinguishable.
-- [CAP-01: Model discovery](CAP01_model_discovery.md) defines the shared catalog contract. CAP-07 supplies remote acquisition and refresh, model selection and publication, and inference forwarding, using that contract.
-- Federation provides remote inference access without transferring weights, runtime images, or deployment parameters. It does not deploy or manage remote workloads, change remote deployment parameters, or grant remote administrative rights.
-- Load balancing between instances serving the same model, smart model routing, automatic spillover, and automatic failover to another instance are out of scope.
-- Inference-request and response caching belong to the inference runtime, if provided, and are outside this capability. Retaining catalog information for discovery is separate from inference caching.
+Scenario 3. Federation must work as a standalone component; local serving must work without it. Combined deployments present local and permitted remote offerings together through [CAP-01's catalog](CAP01_model_discovery.md) and the common inference interface. Internal structure remains an architecture decision.
+
+Connections are to Thalamus instances, not arbitrary third-party services or engine endpoints. Both OpenAI and Anthropic interfaces are exposed, but a model may support only one; cross-format translation is excluded. No weights, images, deployment parameters, or remote administrative authority are transferred.
+
+Cross-instance balancing, smart model routing, spillover, and failover are outside scope. Runtime request/response caching, if provided, is separate from retained catalog information.
 
 ## Roles and responsibilities
 
@@ -56,7 +44,7 @@ Each connection must identify:
 - A configurable catalog refresh interval.
 - Applicable local trust, discovery, inference access, and data-perimeter policies.
 
-Operators must be able to see configuration and connection-establishment failures. A configured connection must not be presented as proof of successful authentication, a current catalog, or working inference access.
+Operators must see configuration/connection failures. Configuration alone proves neither successful authentication, current catalog information, nor working inference.
 
 Disabling or removing a connection must stop new inference forwarding through it. Removal must also withdraw its models from the current federated offering. In-flight handling remains a separate lifecycle decision.
 
@@ -81,21 +69,13 @@ Workload identities, short-lived service tokens, OAuth-based service authorizati
 
 ### 3. Catalog acquisition and refresh
 
-The component must automatically retrieve each enabled connection's catalog and generate a dynamic federated catalog. Model-selection lists filter publication; acquisition remains automatic.
-
-Catalog retrieval must occur:
-
-- When an enabled connection is first configured or relevant connection configuration changes.
-- At the interval configured for that connection.
-- When the local service operator explicitly requests a refresh.
-
-“On change” refers to local connection configuration changes. Remote catalog change notifications are not required; remote changes are discovered through subsequent successful refreshes.
+The component must retrieve enabled catalogs automatically on initial/relevant local configuration changes, at each configured interval, and on operator-requested refresh. Selection lists filter publication, not acquisition. Remote notifications are not required; remote changes are detected by successful refreshes.
 
 Acquisition must supply the retrieval outcomes, freshness information, and known connection status required by [CAP-01](CAP01_model_discovery.md#6-availability-freshness-and-lifecycle). A failed retrieval must not be interpreted as a successfully retrieved empty catalog.
 
 ### 4. Model selection, publication, and naming
 
-Remote catalogs must load automatically under section 3. Each connection must support optional allowlists and denylists managed by authorized local model maintainers within operator policies. Separate publication modes and per-model approval steps are not included.
+Each connection must support maintainer-managed allowlists/denylists within operator policies. Separate publication modes and per-model approval steps are excluded.
 
 | Selection configuration | Intended behavior |
 |---|---|
@@ -104,86 +84,38 @@ Remote catalogs must load automatically under section 3. Each connection must su
 | Denylist configured | Exclude denylisted models; other retrieved models propagate automatically. |
 | Both lists configured | Propagate allowlisted models unless denylisted. The denylist takes precedence. |
 
-Selection must be reapplied when the retrieved catalog or list configuration changes. Excluded models must not be published locally or accept new inference requests through the connection. Removing both lists restores 1:1 propagation under applicable policies. In-flight handling during selection changes remains a lifecycle decision with CAP-17.
+Catalog/list changes must reapply selection. Excluded models must neither be published nor accept new requests through the connection. Removing both lists restores unfiltered propagation within [CAP-01 policies](CAP01_model_discovery.md#5-publication-visibility-and-permissions). Discovery, invocation, and data-perimeter permissions still apply independently. In-flight selection changes remain TBD with CAP-17.
 
-Publication must respect [CAP-01's visibility and permission requirements](CAP01_model_discovery.md#5-publication-visibility-and-permissions). Unfiltered propagation does not bypass discovery, inference-access, or data-perimeter policies. Catalog visibility and permission to invoke a model remain distinct permissions.
+Under [CAP-01 naming](CAP01_model_discovery.md#4-model-identifiers-and-naming), publication combines the connection prefix with a conflict-free runtime identifier. It must select the source/model unambiguously, including identical model names at different instances; forwarding must preserve that selection.
 
-Published offerings must use [CAP-01's model-identifier and naming rules](CAP01_model_discovery.md#4-model-identifiers-and-naming): router instances combine the configured connection prefix with the identifier supplied by a conflict-free linked runtime.
-
-A published identifier must select its connection and remote model unambiguously. Forwarding must preserve that selection, even when another instance offers a model with the same underlying name.
-
-Maintainers must be able to inspect retrieved models, selection configuration, and published offerings and determine whether selected remote models remain present and usable. A successful refresh confirming removal must withdraw the model from the current offering and show its loss to authorized maintainers. An earlier catalog must not keep a removed model advertised as available.
-
-The integration contract must define prefix syntax and identifier representation under CAP-01, along with list representation and matching syntax. Compatibility when prefixes or remote identifiers change remains undecided.
+Maintainers must inspect retrieved models, selection, publication, and known presence/usability. Confirmed removal on successful refresh must withdraw the offering and show its loss; retained catalogs cannot keep it advertised. Prefix/identifier syntax, list representation/matching, and compatibility after renaming remain TBD.
 
 ### 5. Model information
 
-Remote peers and federation must use the common catalog contract defined by [CAP-01](CAP01_model_discovery.md#3-model-information). CAP-01 defines identity, capabilities, limits, invocation, commercial/service details, execution context, and freshness information for both runtime and router.
-
-CAP-07 must preserve this information when publishing remote offerings and add source-connection context for discovery and forwarding. Listing a capability does not commit CAP-07 to support its invocation.
-
-Integration and technical architecture under CAP-01 must define the schema, required/optional fields, compatibility rules, and handling of missing or invalid metadata.
+Remote peers and federation use [CAP-01's model-information contract](CAP01_model_discovery.md#3-model-information), preserving identity, capabilities, limits, invocation, commercial/service information, deprecation, protection/support information, execution context, and freshness. Federation adds source context; catalog entries do not expand supported invocation scope. Schema, required fields, compatibility, and invalid/missing metadata handling remain TBD under CAP-01.
 
 ### 6. Inference forwarding
 
-An authorized request using a federated model identifier must be forwarded to the corresponding remote Thalamus connection and model. The user must not need to configure that remote endpoint separately.
+Forwarding must target the selected remote connection/model for supported, authorized requests, without per-user endpoint configuration. It must preserve request/response meaning and supported features; unsupported formats/operations fail clearly without implicit conversion or discarded inputs.
 
-Forwarding must preserve request and response meaning within the agreed compatibility scope. It must not silently discard unsupported features or claim capabilities absent from the selected remote model. Unsupported formats or operations must fail clearly, without implicit cross-format conversion.
-
-Streaming must be supported when the requested interaction and selected remote model support it. Exact OpenAI and Anthropic operation coverage and compatibility levels must be defined with CAP-02. An API-type selector does not establish complete compatibility with either API.
-
-Local access and data-perimeter restrictions must be respected before forwarding. Remote execution must not become a means of bypassing restrictions that would otherwise prevent the request.
+Streaming follows the interaction's CAP-02 contract where supported. Exact operation/compatibility coverage remains TBD; an API-type selector does not prove full compatibility. Local access and perimeter checks must precede forwarding.
 
 ### 7. Availability and failure behavior
 
 Catalog failures and temporary unavailability must follow [CAP-01's availability, freshness, and lifecycle requirements](CAP01_model_discovery.md#6-availability-freshness-and-lifecycle). Retain stale information and keep published, permitted offerings visible during temporary unavailability. Retained entries do not guarantee successful invocation; forwarding remains subject to applicable policies.
 
-Errors must identify the failure and affected connection or model within the recipient's permissions. Users must be able to distinguish these categories:
+Errors must identify the affected connection/model within recipient permissions, distinguishing unknown/removed/unavailable models, unsupported formats/operations, local versus remote authorization failures, connection/trust/service failures, local/remote limits, and pre-response failure versus stream interruption. Diagnostics must identify the responsible boundary without secrets or sensitive remote internals.
 
-- An unknown, removed, or unavailable selected model.
-- An unsupported API format or operation.
-- Local access denial versus remote authentication or authorization failure.
-- Connection, trust-validation, or remote-service failure.
-- A locally or remotely imposed consumption limit.
-- Failure before a response begins versus interruption of an already-started streamed response.
-
-Error messages must not reveal secrets or sensitive remote service internals. Operators must receive sufficient protected diagnostic information to identify the responsible service boundary through the platform's observability facilities.
-
-A failed remote connection must not by itself withdraw unrelated catalogs or inference access. The service must not silently reroute failed requests, relax security policies, or report interrupted responses as complete.
-
-Timeouts, retry behavior, in-flight request handling, recovery objectives, and measurable availability or performance guarantees require further specification with CAP-17.
+A failed connection must not withdraw unrelated offerings or cause silent rerouting, relaxed security, or false stream completion. CAP-17 governs retries, timeouts, in-flight handling, recovery, and service guarantees.
 
 ### 8. Policies, consumption, and operational visibility
 
-Federation must respect applicable local and independently enforced remote service policies. A local connection or model selection does not override remote model-owner conditions, authorization decisions, or consumption limits.
+Local and remote policies remain independent. Connection/selection cannot override remote model-owner conditions, authorization, or limits.
 
-CAP-07 must expose relevant connection, catalog-refresh, model-publication, and forwarding failure information for monitoring and troubleshooting, without making prompts, context, or credentials part of routine diagnostic output.
+CAP-07 must expose connection, catalog-refresh, model-publication, and forwarding failures for troubleshooting. CAP-12 excludes confidential content from diagnostics at every verbosity.
 
-CAP-10 must define federated usage attribution, quota accounting, billing-related information, and the relationship between local and remote limits. Synchronized cross-instance balances are not required, and complete remote usage information must not be assumed.
-
-## Observable acceptance outcomes
-
-- An operator can configure two remote Thalamus connections exposing the same model identifier, and users can distinguish and explicitly invoke each published offering through its prefixed identifier.
-- With neither list configured, all retrieved models propagate automatically with connection prefixes and preserved metadata, within applicable policies; newly discovered models require no separate publication step.
-- An authorized maintainer can restrict a connection's offering with an allowlist, exclude models with a denylist, and inspect the resulting selection. When a model appears in both lists, it is excluded.
-- Catalog refreshes and selection changes update the published offering. Excluded models cannot accept new inference requests through that connection; removing both lists restores unfiltered propagation within applicable policies.
-- Users can identify that a selected model executes remotely and which connection supplies it, without seeing remote credentials.
-- A supported request reaches the selected remote model using the configured authentication mode. Local access denial prevents forwarding even when the configured remote API key would permit access.
-- A request using an unsupported API format or operation fails clearly without cross-format translation or silent feature loss.
-- A failed catalog refresh retains the last known information with visible freshness and status. A later successful refresh reflects confirmed model additions and removals.
-- A failure at one remote connection is reported against that connection and does not automatically change the target, permissions, or availability of unrelated offerings.
-- Federation can be operated as a standalone component, and ordinary local model serving does not depend on enabling it.
+CAP-10 defines federated attribution, accounting, billing information, and local/remote limits. Synchronized quota balances are not required; complete remote usage is not assumed.
 
 ## Related capabilities and remaining decisions
 
-| Capability | Relationship or decision still required |
-|---|---|
-| [CAP-01: Model discovery](CAP01_model_discovery.md) | Common discovery, catalog information, visibility, availability/freshness, and local/federated naming. Technical architecture defines the schema and required/optional fields; CAP-07 supplies remote acquisition, publication, and forwarding. |
-| CAP-02: Consistent inference access | Supported OpenAI and Anthropic operations, compatibility levels, streaming behavior, and reporting of unsupported interactions. |
-| CAP-08: Identity and access-policy integration | Connection and model-selection permissions, credential integration, and local/remote authorization. |
-| CAP-10: Consumption limits and usage visibility | Federated usage attribution, accounting, applicable limits, and billing-related information. |
-| CAP-12: Monitoring and troubleshooting | Required signals, diagnostic access, and protection of sensitive operational information. |
-| CAP-15: Data-perimeter and security-policy control | Execution-boundary, egress, trust, retention, and audit requirements. |
-| CAP-17: Reliability and failure behavior | Timeouts, retries, in-flight behavior on connection changes or removal, and measurable service objectives. |
-
-Renaming, retention and reactivation of selections after remote model removal, in-flight handling during selection changes, and catalog-contract version compatibility remain open. This draft provides no guarantees for those undecided behaviors.
+Open decisions: instance/connection terminology; personal-model permissions; naming/list syntax and renaming; selection retention/reactivation; catalog-version compatibility; in-flight changes/recovery under CAP-17; accounting under CAP-10. CAP-08's static-key decision must be reconciled with the API-key mode above. CAP-15 governs egress, trust, retention, and audit.

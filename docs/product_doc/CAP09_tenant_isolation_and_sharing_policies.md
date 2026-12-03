@@ -1,12 +1,10 @@
 # CAP-09: Tenant isolation and sharing policies
 
-> **Status:** Draft for review. Shared-serving data isolation and operator-assigned informational labels are confirmed needs. Deployment options are examples, not prescribed service classes. Federated label handling remains open. These requirements describe intended behavior, not current implementation or release commitments.
+> **Status:** Draft for review. Shared-serving isolation and informational labels are confirmed needs. Federated label handling remains open; deployment options are examples, not fixed service classes or implementation claims.
 
 ## Purpose and scope
 
-Organizations can share inference across users and tenants without exposing one request's data to another. Operators describe an offering's sharing and isolation properties for users and model owners. Authentication alone does not establish isolation.
-
-This capability applies to scenarios 1-3 and to local serving at receiving sites in scenario 4. Each site retains responsibility for its own setup and policies. Thalamus does not provision dedicated clusters or certify deployments.
+Users/tenants share inference without cross-request data exposure. Operators describe sharing/isolation properties. Scenarios 1-3 and receiving-site serving in 4 use local policies; Thalamus neither provisions dedicated clusters nor certifies deployments. Authentication alone does not establish isolation.
 
 ## Responsibilities
 
@@ -26,7 +24,7 @@ Models may serve multiple users or tenants. The runtime must prevent cross-reque
 
 The selected provider and runtime supply request-data isolation; the platform supplies infrastructure isolation. Supported protections and limitations must be explicit. Application-level prompt construction and guardrails remain outside this capability.
 
-Shared workloads may affect one another's performance; dedicated capacity and identical latency are not guaranteed. Per-user quotas under CAP-10 apply alongside other limits. CAP-11 covers capacity management. CAP-08 and CAP-12 govern permission to view operational information.
+Shared workloads may affect performance; dedicated capacity/identical latency are not guaranteed. CAP-10 per-user quotas apply alongside other limits, CAP-11 governs capacity, and CAP-08/CAP-12 govern operational visibility.
 
 ### Deployment options
 
@@ -43,14 +41,6 @@ Operators may add labels such as `VS-NfD` when the setup has the applicable cert
 Labels do not grant access, select deployments, or enforce isolation-based admission. CAP-08 and CAP-15 separately govern access and data-perimeter restrictions.
 
 For [CAP-07 federation](CAP07_federated_inference_access.md), the product owner and stakeholders must decide how to verify remote labels and whether federation operators can assign or override labels that do not apply locally. This remains TBD. A remote label must not imply that its protections cover the entire federated request path.
-
-## Observable acceptance outcomes
-
-- Shared serving prevents one request from exposing another request's inputs, responses, or cached data.
-- Operators can label offerings, and permitted discovery consumers can inspect their sharing and isolation information.
-- Labels neither bypass authorization nor create an isolation-based invocation restriction.
-- Per-user quotas remain applicable to shared serving; no dedicated-capacity guarantee is inferred.
-- A deployment or certification label is not presented as a guarantee of confidential processing or protection across an entire federated path.
 
 ## Remaining decisions
 

@@ -4,9 +4,7 @@
 
 ## Purpose and scope
 
-Inference users receive understandable outcomes when a model, provider, remote instance, or required dependency fails. Operators can identify affected functions and restore service without weakening access, accounting, or data-perimeter controls.
-
-This capability applies to scenarios 1-4. Thalamus coordinates service behavior. Infrastructure operators and provider maintainers remain responsible for their own recovery. Cross-instance failover, model substitution, and disaster recovery are not product commitments.
+Users receive understandable model/provider/remote/dependency failures. Operators identify affected functions and restore service without weakening access, accounting, or perimeter controls. Scenarios 1-4 retain platform/provider recovery responsibility; cross-instance failover, substitution, and disaster recovery are not commitments.
 
 ## Responsibilities
 
@@ -38,7 +36,7 @@ Thalamus must not retry inference requests internally or silently restart stream
 
 ### Planned changes and recovery
 
-Planned model updates, deactivation, and remote-connection changes/removal should let admitted requests finish wherever possible. New requests must follow the updated lifecycle and access state. Graceful completion must preserve security and accounting controls. In-flight behavior and completion windows remain TBD.
+Planned model updates, deactivation/removal, scale-down, and remote-connection changes/removal should let admitted requests finish wherever possible. New requests follow the effective lifecycle and access state. Security and accounting controls remain in force; completion windows and in-flight behavior remain TBD.
 
 Thalamus must recover automatically wherever possible once the affected service and required dependencies are usable. Recovery must preserve model selection, access policies, execution boundaries, and accounting continuity, without retrying failed inference requests. Failures needing intervention must remain visible to the responsible operator.
 
@@ -47,21 +45,10 @@ Thalamus must recover automatically wherever possible once the affected service 
 - If trusted authentication or authorization cannot be established, deny affected requests under CAP-08. Policies must not be relaxed to restore access.
 - If internal accounting persistence fails, stop inference and expose the failure state under CAP-10. Automatic recovery requires restored accounting and must not bypass persistence or reset usage history.
 - External observability or usage-export outages must not stop inference merely because delivery failed. CAP-12 governs telemetry and CAP-10 retains usage for external reporting retries.
-- An unavailable model or remote instance must produce a clear failure, without selecting another model or instance or hiding a remote execution boundary.
+- A failed or unavailable model or remote instance must produce a clear failure without substitution or a hidden remote execution boundary. CAP-11 idle offerings can resume on authorized demand; handling the triggering request remains TBD.
 
 Disconnected operation follows the same rules using dependencies within the site's permitted connectivity. Dependency failure does not justify a public-service fallback or unauthenticated operation.
 
-## Observable acceptance outcomes
-
-- Users can distinguish limited/test and production-supported offerings without interpreting the labels as SLA guarantees.
-- Configured timeouts and supported cancellation produce understandable outcomes; interrupted streams are not reported as complete.
-- Failed inference is not retried internally or redirected to another model or instance.
-- Planned changes allow admitted requests to finish where possible without bypassing security or accounting requirements.
-- Recoverable failures clear automatically when required capabilities return; unresolved failures remain diagnosable.
-- Authorization failure denies access, accounting-persistence failure stops inference, and external observability/export failure alone does neither.
-
 ## Remaining decisions
 
-Timeout scopes/defaults, cancellation propagation, in-flight handling during security or persistence failures, graceful-completion windows, recovery detection and criteria, policy-change timing, catalog freshness/propagation, and incomplete-usage accounting remain TBD with the related capabilities.
-
-Support-label vocabulary and supported deployment combinations remain to be defined. High availability is TBD and outside current scope. Numeric SLAs, recovery-time/data-loss targets, automatic cross-instance failover, and disaster-recovery guarantees are not assumed.
+Open decisions: support-label vocabulary and supported combinations; timeout scopes/defaults; cancellation propagation; in-flight security/persistence failures; completion windows; recovery detection/criteria; policy/catalog propagation; incomplete usage. HA is outside current scope. Numeric SLAs, recovery-time/data-loss targets, automatic cross-instance failover, and disaster-recovery guarantees are not specified.

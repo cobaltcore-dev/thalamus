@@ -4,9 +4,7 @@
 
 ## Purpose and scope
 
-Service operators and model maintainers can observe all Thalamus components and identify deployment, provider, gateway, remote-connectivity, and accounting problems. Users receive understandable errors without confidential information being disclosed.
-
-This capability applies to scenarios 1-4. Thalamus exposes diagnostic signals. The platform supplies collection, storage, access control, visualization, retention, and alerting. Thalamus includes no observability backend or mandatory dashboard product. Disconnected sites use facilities within permitted connectivity.
+Operators and maintainers diagnose all Thalamus components, including deployments, providers, gateways, remote connections, and accounting. Users receive understandable errors without confidential disclosure. In scenarios 1-4, Thalamus emits signals; the platform supplies collection, storage, access control, visualization, retention, and alerting. No observability backend/dashboard product is prescribed; disconnected sites use permitted local facilities.
 
 ## Responsibilities
 
@@ -29,7 +27,7 @@ Operators must be able to enable or disable optional signals and set diagnostic 
 
 Thalamus components must support standard Kubernetes logging to stdout/stderr. Every inference request, including denials and failures, and every Thalamus Kubernetes-operator action must produce a minimal diagnostic record. Platform audit facilities record human Kubernetes administration; Thalamus supplies no separate audit system for those changes.
 
-Logs must contain enough metadata to identify the affected component, request or resource, timing, and outcome. Correlation information must support investigation across components and, where supported, federated requests.
+Logs must identify component/request/resource, timing, and outcome, with correlation across components and supported federated requests.
 
 Logs, metrics, and traces must never contain prompts, context, responses, model weights, credentials, or other confidential content, at any verbosity. Only permitted diagnostic metadata may be exposed. Telemetry access and export must respect tenant permissions and data-perimeter policies. Invocation permission does not grant access to operational records.
 
@@ -44,7 +42,7 @@ Thalamus must expose Prometheus-compatible metrics and diagnostic information co
 - Remote connection and catalog-refresh failures.
 - Accounting-persistence failures and the resulting inference failure state.
 
-Unknown or unsupported observations must not appear as confirmed healthy state or zero usage. Metrics, dimensions, timing measures, and provider coverage remain TBD. Operational metrics do not replace CAP-10's durable token/TCU records or provide a separate user-facing billing system.
+Unknown/unsupported observations must not appear healthy or zero-usage. Metrics/dimensions/timing and provider coverage remain TBD. Metrics do not replace CAP-10 accounting or provide user-facing billing.
 
 ### Troubleshooting and REST errors
 
@@ -58,16 +56,10 @@ External logging, monitoring, or tracing outages must not stop inference or rela
 
 CAP-10 accounting-persistence failure must stop inference and produce an observable failure state. Disabling optional observability must not disable accounting.
 
-## Observable acceptance outcomes
-
-- Every inference request and Thalamus Kubernetes-operator action emits a minimal log, even with optional tracing and metrics disabled.
-- No verbosity setting exposes confidential content through logs, metrics, traces, or user-facing errors.
-- Operators can configure each layer and use documented metrics and diagnostics to identify the affected component and failure category.
-- REST failures remain understandable and API-compatible; interrupted streams are not reported as successful completion.
-- External observability outages do not prevent inference; internal accounting-persistence failure retains CAP-10's stop-serving behavior.
-
 ## Related capabilities and remaining decisions
 
-CAP-01 and CAP-03 supply catalog/lifecycle state; CAP-02 and CAP-07 define inference and federation errors. CAP-08 governs consumption permissions, CAP-09 tenant visibility, CAP-10 durable accounting, CAP-15 data protection, and CAP-17 failure/recovery behavior.
+CAP-01/03 supply catalog/lifecycle state; CAP-02/07 define errors; CAP-08/09 govern visibility; CAP-10 accounting, CAP-15 security, and CAP-17 recovery remain separate responsibilities.
 
-Signal inventories, log fields, correlation and tracing coverage, default verbosity, configuration contracts, disclosure rules, and telemetry-loss behavior remain TBD. The platform retains telemetry and audits human actions.
+Open decisions: signal inventories, log fields, correlation/tracing coverage, default verbosity, per-layer configuration, error/disclosure contracts, and telemetry loss/buffering/retry/recovery. The platform retains telemetry and audits human actions.
+
+**Sources:** [Operations](../../website/concepts/architecture.md#operations), [dashboard purposes](../../website/perses-dashboards.md).
