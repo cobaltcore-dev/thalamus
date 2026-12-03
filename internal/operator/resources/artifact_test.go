@@ -4,6 +4,7 @@
 package resources
 
 import (
+	"slices"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
@@ -83,5 +84,35 @@ func TestBuildArtifactDownloadJob_DraftContainerIsHardened(t *testing.T) {
 
 	for _, c := range containers {
 		checkHardenedContainerSecurityContext(t, c.Name, c.SecurityContext, distrolessNobody)
+	}
+}
+
+func TestBuildEngineDeployment_MixedProtocols(t *testing.T) {
+	model, artifact := testutil.Fixture("tiny-llm", "default").
+		Base("modelpack://ghcr.io/modelpack/tiny-qwen:latest").
+		Draft("hf://arnir0/Tiny-Draft").Build()
+
+	dep, err := BuildEngineDeployment(model, artifact)
+	if err != nil {
+		t.Fatalf("BuildEngineDeployment: %v", err)
+	}
+	init := dep.Spec.Template.Spec.InitContainers
+	if len(init) != 2 {
+		t.Fatalf("init containers:\ngot:  %d\nwant: 2", len(init))
+	}
+
+	// Base and draft resolve their protocols independently.
+	base, draft := init[0], init[1]
+	if base.Image != modelPackImage {
+		t.Errorf("base container image:\ngot:  %q\nwant: %q", base.Image, modelPackImage)
+	}
+	if !slices.Contains(base.Args, "ghcr.io/modelpack/tiny-qwen:latest") {
+		t.Errorf("base container args:\ngot:  %v", base.Args)
+	}
+	if draft.Image != modelDownloadImage {
+		t.Errorf("draft container image:\ngot:  %q\nwant: %q", draft.Image, modelDownloadImage)
+	}
+	if !slices.Contains(draft.Args, "arnir0/Tiny-Draft") {
+		t.Errorf("draft container args:\ngot:  %v", draft.Args)
 	}
 }

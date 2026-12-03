@@ -12,9 +12,8 @@ const (
 	modelPackLogDir     = modelPackStorageDir + "/logs"
 )
 
-func modelPackContainer(name, repoID, outputDir string) corev1.Container {
+func modelPackContainer(repoID, outputDir string) corev1.Container {
 	return corev1.Container{
-		Name:         name,
 		Image:        modelPackImage,
 		Args:         modelPackFetchArgs(repoID, outputDir),
 		VolumeMounts: []corev1.VolumeMount{modelVolumeMount()},
