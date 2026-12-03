@@ -70,7 +70,16 @@ func TestSpecWeightsURLValidation(t *testing.T) {
 		{"missing scheme", "arnir0/Tiny-LLM", false},
 		{"unknown scheme", "gs://bucket/prefix", false},
 		{"hf URL", "hf://HuggingFaceTB/SmolLM2-135M-Instruct", true},
+		{"hf missing repo", "hf://HuggingFaceTB", false},
+		{"hf nested path", "hf://HuggingFaceTB/SmolLM2/extra", false},
+		{"hf query parameter", "hf://HuggingFaceTB/SmolLM2?x=1", false},
+		{"hf whitespace", "hf://HuggingFaceTB/Smol LM2", false},
 		{"modelpack URL", "modelpack://ghcr.io/modelpack/tiny-qwen:latest", true},
+		{"modelpack with port", "modelpack://localhost:5000/models/tiny-qwen", true},
+		{"modelpack with digest", "modelpack://ghcr.io/modelpack/tiny-qwen@sha256:" + strings.Repeat("a", 64), true},
+		{"modelpack without registry", "modelpack://tiny-qwen:latest", false},
+		{"modelpack uppercase path", "modelpack://ghcr.io/Modelpack/Tiny", false},
+		{"modelpack empty path segment", "modelpack://ghcr.io//tiny", false},
 	} {
 		for _, field := range []struct {
 			name  string
