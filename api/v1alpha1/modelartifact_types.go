@@ -38,12 +38,14 @@ type ModelArtifactStatus struct {
 // +kubebuilder:validation:XValidation:rule="self == oldSelf",message="spec is immutable"
 type ModelArtifactSpec struct {
 	// Base is the remote location of the base model weights.
-	// +kubebuilder:validation:XValidation:rule="self.matches('^(hf|modelpack)://.+$')",message="spec.base must be an hf:// or modelpack:// URL"
+	// +kubebuilder:validation:MaxLength=2048
+	// +kubebuilder:validation:XValidation:rule="self.matches('^hf://[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$') || self.matches('^modelpack://[a-z0-9.-]+(:[0-9]+)?(/[a-z0-9][a-z0-9._-]*)+(:[A-Za-z0-9_][A-Za-z0-9._-]{0,127})?(@[A-Za-z0-9]+:[A-Fa-f0-9]{32,})?$')",message="spec.base must be an hf://<org>/<repo> or modelpack://<registry>/<path>[:tag][@digest] URL"
 	Base string `json:"base"`
 
 	// Draft is the optional remote location of the draft model weights.
 	// +kubebuilder:validation:Optional
-	// +kubebuilder:validation:XValidation:rule="self.matches('^(hf|modelpack)://.+$')",message="spec.draft must be an hf:// or modelpack:// URL"
+	// +kubebuilder:validation:MaxLength=2048
+	// +kubebuilder:validation:XValidation:rule="self.matches('^hf://[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$') || self.matches('^modelpack://[a-z0-9.-]+(:[0-9]+)?(/[a-z0-9][a-z0-9._-]*)+(:[A-Za-z0-9_][A-Za-z0-9._-]{0,127})?(@[A-Za-z0-9]+:[A-Fa-f0-9]{32,})?$')",message="spec.draft must be an hf://<org>/<repo> or modelpack://<registry>/<path>[:tag][@digest] URL"
 	Draft *string `json:"draft,omitempty"`
 
 	// Volume selects a PVC for prefetching. Without one the engine downloads weights.
