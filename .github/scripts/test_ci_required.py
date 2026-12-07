@@ -1,6 +1,12 @@
 # SPDX-FileCopyrightText: Copyright 2026 SAP SE or an SAP affiliate company and cobaltcore-dev contributors
 # SPDX-License-Identifier: Apache-2.0
 
+"""Test docs-only CI gating with path classification and temporary Git repositories.
+
+Cover mixed changes, empty and large diffs, additions, deletions, renames,
+unusual filenames, unrelated base-branch changes, and invalid revisions.
+"""
+
 import os
 from pathlib import Path
 import subprocess
