@@ -9,7 +9,6 @@ import (
 
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
-	"k8s.io/utils/ptr"
 
 	"github.com/cobaltcore-dev/thalamus/api/v1alpha1"
 )
@@ -81,7 +80,7 @@ func BuildArtifactDownloadJob(artifact *v1alpha1.ModelArtifact, name string) *ba
 	claim := artifact.Spec.Volume
 	job := &batchv1.Job{
 		Spec: batchv1.JobSpec{
-			BackoffLimit: ptr.To[int32](3),
+			BackoffLimit: new(int32(3)),
 			Template: corev1.PodTemplateSpec{
 				Spec: corev1.PodSpec{
 					RestartPolicy:   corev1.RestartPolicyOnFailure,
