@@ -12,8 +12,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/intstr"
 )
 
-// basePodSpec mirrors the shape of the default engine pod spec: a main
-// container with defaulted env, port, mounts, and probes, plus pod volumes.
+// basePodSpec mirrors the shape of the default engine pod spec.
 func basePodSpec() *corev1.PodSpec {
 	return &corev1.PodSpec{
 		Containers: []corev1.Container{
@@ -132,7 +131,7 @@ func TestMergePodSpecs_ReplacesVolumeSource(t *testing.T) {
 		t.Fatal("cache volume not found")
 	}
 	// A volume with both emptyDir and persistentVolumeClaim is rejected by
-	// the API server ("may not specify more than 1 volume type").
+	// the API server.
 	if cache.EmptyDir != nil {
 		t.Errorf("cache volume must have no emptyDir source: %+v", cache.VolumeSource)
 	}
@@ -229,8 +228,7 @@ func TestMergePodSpecs_ReplacesPortByName(t *testing.T) {
 		t.Fatalf("MergePodSpecs: %v", err)
 	}
 
-	// Two ports named "http" are rejected by the API server; the patch port
-	// must replace the default port instead of being appended.
+	// The patch port replaces the default port with the same name.
 	c := engineContainer(t, &merged)
 	if len(c.Ports) != 1 {
 		t.Fatalf("ports:\ngot:  %v\nwant: a single port", c.Ports)
@@ -265,8 +263,7 @@ func TestMergePodSpecs_UnnamedPatchPortMerges(t *testing.T) {
 }
 
 func TestMergePodSpecs_DuplicatePatchPortNamesKeepLast(t *testing.T) {
-	// Two patch ports with the same name but different numbers would leave
-	// duplicate names in the merged list; sanitization keeps the last one.
+	// Sanitization keeps the last duplicate patch port.
 	patch := &corev1.PodSpec{
 		Containers: []corev1.Container{
 			{
@@ -355,9 +352,8 @@ func TestMergePodSpecs_ReplacesProbeHandler(t *testing.T) {
 		t.Fatalf("MergePodSpecs: %v", err)
 	}
 
-	// A probe with both exec and httpGet handlers is rejected by the API
-	// server; the patch handler replaces the default handler while the base
-	// timing fields are kept.
+	// The patch handler replaces the default handler and keeps the base
+	// timing fields.
 	probe := engineContainer(t, &merged).LivenessProbe
 	if probe == nil {
 		t.Fatal("liveness probe not found")

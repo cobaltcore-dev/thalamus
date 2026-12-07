@@ -56,8 +56,7 @@ func MergePodSpecs(base, patch *corev1.PodSpec) (corev1.PodSpec, error) {
 	return sanitizeSpecs(&out, patch), nil
 }
 
-// sanitizeSpecs repairs merged entries that combine mutually exclusive
-// fields of the base and the patch, which the API server would reject.
+// sanitizeSpecs repairs merged entries with mutually exclusive fields.
 func sanitizeSpecs(merged, patch *corev1.PodSpec) corev1.PodSpec {
 	sanitizeVolumes(merged.Volumes, patch.Volumes)
 	sanitizeContainers(merged.Containers, patch.Containers)
@@ -65,8 +64,7 @@ func sanitizeSpecs(merged, patch *corev1.PodSpec) corev1.PodSpec {
 	return *merged
 }
 
-// sanitizeVolumes keeps only the volume sources the patch sets for the
-// volumes it overrides by name.
+// sanitizeVolumes keeps the patch's source for volumes it overrides by name.
 func sanitizeVolumes(merged, patch []corev1.Volume) {
 	for i := range merged {
 		for _, pv := range patch {
@@ -77,8 +75,7 @@ func sanitizeVolumes(merged, patch []corev1.Volume) {
 	}
 }
 
-// sanitizeContainers sanitizes the env, ports, and probes of the merged
-// containers that the patch overrides by name.
+// sanitizeContainers sanitizes overridden container env, ports, and probes.
 func sanitizeContainers(merged, patch []corev1.Container) {
 	for i := range merged {
 		var pc *corev1.Container
@@ -97,8 +94,7 @@ func sanitizeContainers(merged, patch []corev1.Container) {
 	}
 }
 
-// sanitizeEnv clears the value or valueFrom that the patch entry did not
-// set; env vars must not have both.
+// sanitizeEnv clears the value or valueFrom the patch did not set.
 func sanitizeEnv(merged, patch []corev1.EnvVar) {
 	for i := range merged {
 		e := &merged[i]
@@ -118,9 +114,7 @@ func sanitizeEnv(merged, patch []corev1.EnvVar) {
 	}
 }
 
-// sanitizePorts removes merged ports whose name the patch overrides with a
-// different number, clearing inherited names from unnamed patch ports;
-// port names must be unique within a container.
+// sanitizePorts removes overridden ports and clears inherited names.
 func sanitizePorts(c, pc *corev1.Container) {
 	if len(pc.Ports) == 0 {
 		return
@@ -148,8 +142,7 @@ func sanitizePorts(c, pc *corev1.Container) {
 	})
 }
 
-// sanitizeProbes takes the patch's probe handlers, keeping the base timing
-// fields; probe handlers are mutually exclusive.
+// sanitizeProbes replaces probe handlers and keeps the base timing fields.
 func sanitizeProbes(c, pc *corev1.Container) {
 	sanitizeProbe(c.LivenessProbe, pc.LivenessProbe)
 	sanitizeProbe(c.ReadinessProbe, pc.ReadinessProbe)
@@ -164,8 +157,7 @@ func sanitizeProbe(merged, patch *corev1.Probe) {
 	sanitizeExclusive(&merged.ProbeHandler, &patch.ProbeHandler)
 }
 
-// sanitizeExclusive zeroes the fields of dst that src does not set; if src
-// sets none, dst is untouched
+// sanitizeExclusive zeroes the dst fields src does not set.
 func sanitizeExclusive[T corev1.VolumeSource | corev1.ProbeHandler](dst, src *T) {
 	d, s := reflect.ValueOf(dst).Elem(), reflect.ValueOf(src).Elem()
 	set := false
