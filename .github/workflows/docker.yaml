@@ -12,6 +12,8 @@ name: Docker
   pull_request:
     branches:
       - '*'
+    paths-ignore:
+      - 'docs/**'
   workflow_dispatch: {}
 
 permissions:
@@ -22,12 +24,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  changes:
-    uses: ./.github/workflows/ci-changes.yaml
-
   build:
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.run_ci != 'false' }}
     strategy:
       fail-fast: false
       matrix:

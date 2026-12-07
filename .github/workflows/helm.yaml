@@ -12,6 +12,8 @@ name: Helm Charts
   pull_request:
     branches:
       - '*'
+    paths-ignore:
+      - 'docs/**'
   workflow_dispatch: {}
 
 permissions:
@@ -22,13 +24,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  changes:
-    uses: ./.github/workflows/ci-changes.yaml
-
   lint:
     name: Lint
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.run_ci != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out code

@@ -8,6 +8,8 @@ on:
     branches:
       - main
   pull_request:
+    paths-ignore:
+      - 'docs/**'
   workflow_dispatch:
 
 permissions:
@@ -18,14 +20,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  changes:
-    uses: ./.github/workflows/ci-changes.yaml
-
   build:
     name: Build (operator image, helm chart)
-    needs: changes
-    # Dependent install/inference jobs also skip when this build is skipped.
-    if: ${{ !cancelled() && needs.changes.outputs.run_ci != 'false' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
