@@ -41,40 +41,160 @@ func basePodSpec() *corev1.PodSpec {
 	}
 }
 
-func engineContainer(t *testing.T, pod *corev1.PodSpec) *corev1.Container {
+func containerByName(t *testing.T, pod *corev1.PodSpec, name string) *corev1.Container {
 	t.Helper()
-	c := GetContainerByName(pod, "engine")
+	c := GetContainerByName(pod, name)
 	if c == nil {
-		t.Fatal("engine container not found")
+		t.Fatalf("container %q not found", name)
 	}
 	return c
 }
 
-func TestMergePodSpecs_KeepsDefaults(t *testing.T) {
-	patch := &corev1.PodSpec{
-		Containers: []corev1.Container{
-			{Name: "engine", Image: "test/engine:latest"},
+func volumeByName(t *testing.T, pod *corev1.PodSpec, name string) *corev1.Volume {
+	t.Helper()
+	for i := range pod.Volumes {
+		if pod.Volumes[i].Name == name {
+			return &pod.Volumes[i]
+		}
+	}
+	t.Fatalf("volume %q not found", name)
+	return nil
+}
+
+func TestMergePodSpecs_DeepMergesOverrides(t *testing.T) {
+	tests := []struct {
+		name  string
+		patch *corev1.PodSpec
+		check func(t *testing.T, merged corev1.PodSpec)
+	}{
+		{
+			name: "container defaults",
+			patch: &corev1.PodSpec{
+				Containers: []corev1.Container{
+					{Name: "engine", Image: "test/engine:latest"},
+				},
+			},
+			check: func(t *testing.T, merged corev1.PodSpec) {
+				c := containerByName(t, &merged, "engine")
+				if c.Image != "test/engine:latest" {
+					t.Errorf("image:\ngot:  %q\nwant: test/engine:latest", c.Image)
+				}
+				if !slices.ContainsFunc(c.Env, func(e corev1.EnvVar) bool { return e.Name == "HOME" && e.Value == "/cache" }) {
+					t.Errorf("default env dropped: %v", c.Env)
+				}
+				if len(c.Ports) != 1 || c.Ports[0].ContainerPort != 8000 {
+					t.Errorf("default port dropped: %v", c.Ports)
+				}
+				if len(merged.Volumes) != 2 {
+					t.Errorf("default volumes dropped: %v", merged.Volumes)
+				}
+				if c.LivenessProbe == nil || c.LivenessProbe.HTTPGet == nil {
+					t.Errorf("default probe dropped: %+v", c.LivenessProbe)
+				}
+			},
+		},
+		{
+			name: "volume source fields",
+			patch: &corev1.PodSpec{
+				Containers: []corev1.Container{{Name: "engine", Image: "test/engine:latest"}},
+				Volumes: []corev1.Volume{
+					{Name: "dshm", EmptyDir: &corev1.EmptyDirVolumeSource{SizeLimit: new(resource.MustParse("1Gi"))}},
+				},
+			},
+			check: func(t *testing.T, merged corev1.PodSpec) {
+				dshm := volumeByName(t, &merged, "dshm")
+				if dshm.EmptyDir == nil {
+					t.Fatalf("dshm emptyDir volume not found: %+v", merged.Volumes)
+				}
+				if dshm.EmptyDir.Medium != corev1.StorageMediumMemory {
+					t.Errorf("dshm medium:\ngot:  %q\nwant: Memory", dshm.EmptyDir.Medium)
+				}
+				if dshm.EmptyDir.SizeLimit == nil || dshm.EmptyDir.SizeLimit.Value() != 1<<30 {
+					t.Errorf("dshm sizeLimit:\ngot:  %v\nwant: 1Gi", dshm.EmptyDir.SizeLimit)
+				}
+			},
+		},
+		{
+			name: "cache emptyDir medium",
+			patch: &corev1.PodSpec{
+				Containers: []corev1.Container{{Name: "engine", Image: "test/engine:latest"}},
+				Volumes: []corev1.Volume{
+					{Name: "cache", EmptyDir: &corev1.EmptyDirVolumeSource{Medium: corev1.StorageMediumMemory}},
+				},
+			},
+			check: func(t *testing.T, merged corev1.PodSpec) {
+				cache := volumeByName(t, &merged, "cache")
+				if cache.EmptyDir == nil {
+					t.Fatalf("cache emptyDir volume not found: %+v", merged.Volumes)
+				}
+				if cache.EmptyDir.Medium != corev1.StorageMediumMemory {
+					t.Errorf("cache medium:\ngot:  %q\nwant: Memory", cache.EmptyDir.Medium)
+				}
+			},
+		},
+		{
+			name: "probe handler fields",
+			patch: &corev1.PodSpec{
+				Containers: []corev1.Container{
+					{
+						Name: "engine",
+						LivenessProbe: &corev1.Probe{
+							HTTPGet: &corev1.HTTPGetAction{Port: intstr.FromInt32(9000)},
+						},
+					},
+				},
+			},
+			check: func(t *testing.T, merged corev1.PodSpec) {
+				probe := containerByName(t, &merged, "engine").LivenessProbe
+				if probe == nil || probe.HTTPGet == nil {
+					t.Fatalf("liveness httpGet probe not found: %+v", probe)
+				}
+				if probe.HTTPGet.Path != "/health" {
+					t.Errorf("httpGet path:\ngot:  %q\nwant: /health", probe.HTTPGet.Path)
+				}
+				if probe.HTTPGet.Port.IntValue() != 9000 {
+					t.Errorf("httpGet port:\ngot:  %d\nwant: 9000", probe.HTTPGet.Port.IntValue())
+				}
+				if probe.Exec != nil {
+					t.Errorf("probe must have no exec handler: %+v", probe.ProbeHandler)
+				}
+				if probe.PeriodSeconds != 10 {
+					t.Errorf("probe timing dropped:\ngot:  %d\nwant: 10", probe.PeriodSeconds)
+				}
+			},
+		},
+		{
+			name: "probe timing fields",
+			patch: &corev1.PodSpec{
+				Containers: []corev1.Container{
+					{
+						Name:          "engine",
+						LivenessProbe: &corev1.Probe{PeriodSeconds: 30},
+					},
+				},
+			},
+			check: func(t *testing.T, merged corev1.PodSpec) {
+				probe := containerByName(t, &merged, "engine").LivenessProbe
+				if probe == nil || probe.HTTPGet == nil {
+					t.Fatalf("liveness httpGet probe not found: %+v", probe)
+				}
+				if probe.HTTPGet.Path != "/health" || probe.HTTPGet.Port.IntValue() != 8000 {
+					t.Errorf("httpGet handler:\ngot:  %+v\nwant: /health on 8000", probe.HTTPGet)
+				}
+				if probe.PeriodSeconds != 30 {
+					t.Errorf("probe period:\ngot:  %d\nwant: 30", probe.PeriodSeconds)
+				}
+			},
 		},
 	}
-	merged, err := MergePodSpecs(basePodSpec(), patch)
-	if err != nil {
-		t.Fatalf("MergePodSpecs: %v", err)
-	}
-	c := engineContainer(t, &merged)
-	if c.Image != "test/engine:latest" {
-		t.Errorf("image:\ngot:  %q\nwant: test/engine:latest", c.Image)
-	}
-	if !slices.ContainsFunc(c.Env, func(e corev1.EnvVar) bool { return e.Name == "HOME" && e.Value == "/cache" }) {
-		t.Errorf("default env dropped: %v", c.Env)
-	}
-	if len(c.Ports) != 1 || c.Ports[0].ContainerPort != 8000 {
-		t.Errorf("default port dropped: %v", c.Ports)
-	}
-	if len(merged.Volumes) != 2 {
-		t.Errorf("default volumes dropped: %v", merged.Volumes)
-	}
-	if c.LivenessProbe == nil || c.LivenessProbe.HTTPGet == nil {
-		t.Errorf("default probe dropped: %+v", c.LivenessProbe)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			merged, err := MergePodSpecs(basePodSpec(), tt.patch)
+			if err != nil {
+				t.Fatalf("MergePodSpecs: %v", err)
+			}
+			tt.check(t, merged)
+		})
 	}
 }
 
@@ -121,15 +241,7 @@ func TestMergePodSpecs_ReplacesVolumeSource(t *testing.T) {
 		t.Fatalf("MergePodSpecs: %v", err)
 	}
 
-	var cache *corev1.Volume
-	for i := range merged.Volumes {
-		if merged.Volumes[i].Name == "cache" {
-			cache = &merged.Volumes[i]
-		}
-	}
-	if cache == nil {
-		t.Fatal("cache volume not found")
-	}
+	cache := volumeByName(t, &merged, "cache")
 	// A volume with both emptyDir and persistentVolumeClaim is rejected by
 	// the API server.
 	if cache.EmptyDir != nil {
@@ -140,37 +252,6 @@ func TestMergePodSpecs_ReplacesVolumeSource(t *testing.T) {
 	}
 	if !slices.ContainsFunc(merged.Volumes, func(v corev1.Volume) bool { return v.Name == "dshm" }) {
 		t.Errorf("unrelated volume dropped: %v", merged.Volumes)
-	}
-}
-
-func TestMergePodSpecs_PreservesMergedVolumeSourceFields(t *testing.T) {
-	// Overriding part of a volume source keeps the default fields of the
-	// same source type.
-	patch := &corev1.PodSpec{
-		Containers: []corev1.Container{{Name: "engine", Image: "test/engine:latest"}},
-		Volumes: []corev1.Volume{
-			{Name: "dshm", EmptyDir: &corev1.EmptyDirVolumeSource{SizeLimit: new(resource.MustParse("1Gi"))}},
-		},
-	}
-	merged, err := MergePodSpecs(basePodSpec(), patch)
-	if err != nil {
-		t.Fatalf("MergePodSpecs: %v", err)
-	}
-
-	var dshm *corev1.Volume
-	for i := range merged.Volumes {
-		if merged.Volumes[i].Name == "dshm" {
-			dshm = &merged.Volumes[i]
-		}
-	}
-	if dshm == nil || dshm.EmptyDir == nil {
-		t.Fatalf("dshm emptyDir volume not found: %+v", merged.Volumes)
-	}
-	if dshm.EmptyDir.Medium != corev1.StorageMediumMemory {
-		t.Errorf("dshm medium:\ngot:  %q\nwant: Memory", dshm.EmptyDir.Medium)
-	}
-	if dshm.EmptyDir.SizeLimit == nil || dshm.EmptyDir.SizeLimit.Value() != 1<<30 {
-		t.Errorf("dshm sizeLimit:\ngot:  %v\nwant: 1Gi", dshm.EmptyDir.SizeLimit)
 	}
 }
 
@@ -192,7 +273,7 @@ func TestMergePodSpecs_ReplacesEnvValueWithSource(t *testing.T) {
 		t.Fatalf("MergePodSpecs: %v", err)
 	}
 
-	c := engineContainer(t, &merged)
+	c := containerByName(t, &merged, "engine")
 	var hfHome *corev1.EnvVar
 	for i := range c.Env {
 		if c.Env[i].Name == "HF_HOME" {
@@ -229,7 +310,7 @@ func TestMergePodSpecs_ReplacesPortByName(t *testing.T) {
 	}
 
 	// The patch port replaces the default port with the same name.
-	c := engineContainer(t, &merged)
+	c := containerByName(t, &merged, "engine")
 	if len(c.Ports) != 1 {
 		t.Fatalf("ports:\ngot:  %v\nwant: a single port", c.Ports)
 	}
@@ -253,7 +334,7 @@ func TestMergePodSpecs_UnnamedPatchPortMerges(t *testing.T) {
 		t.Fatalf("MergePodSpecs: %v", err)
 	}
 
-	c := engineContainer(t, &merged)
+	c := containerByName(t, &merged, "engine")
 	if len(c.Ports) != 1 {
 		t.Fatalf("ports:\ngot:  %v\nwant: a single port", c.Ports)
 	}
@@ -281,7 +362,7 @@ func TestMergePodSpecs_DuplicatePatchPortNamesKeepLast(t *testing.T) {
 	}
 
 	var count int
-	for _, p := range engineContainer(t, &merged).Ports {
+	for _, p := range containerByName(t, &merged, "engine").Ports {
 		if p.Name == "metrics" {
 			count++
 			if p.ContainerPort != 9100 {
@@ -313,7 +394,7 @@ func TestMergePodSpecs_KeepsUnnamedPortWhenNameMoves(t *testing.T) {
 		t.Fatalf("MergePodSpecs: %v", err)
 	}
 
-	c := engineContainer(t, &merged)
+	c := containerByName(t, &merged, "engine")
 	var host *corev1.ContainerPort
 	for i := range c.Ports {
 		if c.Ports[i].ContainerPort == 8000 {
@@ -354,7 +435,7 @@ func TestMergePodSpecs_ReplacesProbeHandler(t *testing.T) {
 
 	// The patch handler replaces the default handler and keeps the base
 	// timing fields.
-	probe := engineContainer(t, &merged).LivenessProbe
+	probe := containerByName(t, &merged, "engine").LivenessProbe
 	if probe == nil {
 		t.Fatal("liveness probe not found")
 	}
@@ -363,42 +444,6 @@ func TestMergePodSpecs_ReplacesProbeHandler(t *testing.T) {
 	}
 	if probe.Exec == nil {
 		t.Errorf("probe must keep the exec handler: %+v", probe.ProbeHandler)
-	}
-	if probe.PeriodSeconds != 10 {
-		t.Errorf("probe timing dropped:\ngot:  %d\nwant: 10", probe.PeriodSeconds)
-	}
-}
-
-func TestMergePodSpecs_PreservesMergedProbeHandlerFields(t *testing.T) {
-	// Overriding part of a probe handler keeps the default fields of the
-	// same handler.
-	patch := &corev1.PodSpec{
-		Containers: []corev1.Container{
-			{
-				Name: "engine",
-				LivenessProbe: &corev1.Probe{
-					HTTPGet: &corev1.HTTPGetAction{Port: intstr.FromInt32(9000)},
-				},
-			},
-		},
-	}
-	merged, err := MergePodSpecs(basePodSpec(), patch)
-	if err != nil {
-		t.Fatalf("MergePodSpecs: %v", err)
-	}
-
-	probe := engineContainer(t, &merged).LivenessProbe
-	if probe == nil || probe.HTTPGet == nil {
-		t.Fatalf("liveness httpGet probe not found: %+v", probe)
-	}
-	if probe.HTTPGet.Path != "/health" {
-		t.Errorf("httpGet path:\ngot:  %q\nwant: /health", probe.HTTPGet.Path)
-	}
-	if probe.HTTPGet.Port.IntValue() != 9000 {
-		t.Errorf("httpGet port:\ngot:  %d\nwant: 9000", probe.HTTPGet.Port.IntValue())
-	}
-	if probe.Exec != nil {
-		t.Errorf("probe must have no exec handler: %+v", probe.ProbeHandler)
 	}
 	if probe.PeriodSeconds != 10 {
 		t.Errorf("probe timing dropped:\ngot:  %d\nwant: 10", probe.PeriodSeconds)
@@ -416,10 +461,6 @@ func TestMergePodSpecs_AppendsSidecar(t *testing.T) {
 	if err != nil {
 		t.Fatalf("MergePodSpecs: %v", err)
 	}
-	if GetContainerByName(&merged, "sidecar") == nil {
-		t.Errorf("sidecar not appended: %v", merged.Containers)
-	}
-	if GetContainerByName(&merged, "engine") == nil {
-		t.Errorf("engine container dropped: %v", merged.Containers)
-	}
+	containerByName(t, &merged, "sidecar")
+	containerByName(t, &merged, "engine")
 }
