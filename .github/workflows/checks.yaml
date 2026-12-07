@@ -13,8 +13,14 @@ name: Checks
 permissions:
   contents: read
 jobs:
+  changes:
+    uses: ./.github/workflows/ci-changes.yaml
+
   checks:
     name: Checks
+    needs: changes
+    # Skip only a confirmed docs-only PR; detector failures must not bypass CI.
+    if: ${{ !cancelled() && needs.changes.outputs.run_ci != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out code
