@@ -62,8 +62,9 @@ func downloadContainer(name, source, outputDir string) corev1.Container {
 	container.Name = name
 	container.SecurityContext = hardenedContainerSecurityContext(distrolessNobody)
 	container.Env = cacheEnv
-	// Scratch space for the read-only root filesystem.
+	// The weights destination, plus scratch space for the read-only root filesystem.
 	container.VolumeMounts = append(container.VolumeMounts,
+		modelVolumeMount(),
 		corev1.VolumeMount{Name: "cache", MountPath: "/cache"},
 		corev1.VolumeMount{Name: "tmp", MountPath: "/tmp"},
 	)

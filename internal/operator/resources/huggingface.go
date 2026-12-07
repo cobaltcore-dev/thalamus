@@ -21,6 +21,5 @@ func huggingFaceContainer(repoID, outputDir string) corev1.Container {
 			[]string{"--from", "huggingface_hub", "python", "-m", "huggingface_hub.cli.hf", "download", repoID, "--local-dir", outputDir},
 			patternArgs("--include"),
 		),
-		VolumeMounts: []corev1.VolumeMount{modelVolumeMount()},
 	}
 }
