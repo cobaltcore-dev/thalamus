@@ -12,6 +12,8 @@ name: Helm Charts
   pull_request:
     branches:
       - '*'
+    paths-ignore:
+      - 'docs/**'
   workflow_dispatch: {}
 
 permissions:

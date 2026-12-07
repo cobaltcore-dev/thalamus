@@ -9,6 +9,8 @@ name: Checks
   pull_request:
     branches:
       - '*'
+    paths-ignore:
+      - 'docs/**'
   workflow_dispatch: {}
 permissions:
   contents: read
