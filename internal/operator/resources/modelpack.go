@@ -1,3 +1,6 @@
+// Copyright SAP SE
+// SPDX-License-Identifier: Apache-2.0
+
 package resources
 
 import (
@@ -12,21 +15,16 @@ const (
 	modelPackLogDir     = modelPackStorageDir + "/logs"
 )
 
-func modelPackContainer(name, repoID, outputDir string) corev1.Container {
+// modelPackContainer downloads weights with the modctl CLI.
+func modelPackContainer(repoID, outputDir string) corev1.Container {
 	return corev1.Container{
-		Name:         name,
-		Image:        modelPackImage,
-		Args:         modelPackFetchArgs(repoID, outputDir),
-		VolumeMounts: []corev1.VolumeMount{modelVolumeMount()},
+		Image: modelPackImage,
+		Args: slices.Concat([]string{
+			"fetch",
+			"--storage-dir", modelPackStorageDir,
+			"--log-dir", modelPackLogDir,
+			"--output", outputDir,
+			repoID,
+		}, patternArgs("--patterns")),
 	}
-}
-
-func modelPackFetchArgs(repoID, outputDir string) []string {
-	return slices.Concat([]string{
-		"fetch",
-		"--storage-dir", modelPackStorageDir,
-		"--log-dir", modelPackLogDir,
-		"--output", outputDir,
-		repoID,
-	}, patternArgs("--patterns"))
 }

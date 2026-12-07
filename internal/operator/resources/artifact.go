@@ -4,7 +4,6 @@
 package resources
 
 import (
-	"slices"
 	"strings"
 
 	batchv1 "k8s.io/api/batch/v1"
@@ -18,7 +17,6 @@ const (
 	modelVolumeMountPath   = "/models"
 	baseModelPath          = modelVolumeMountPath + "/base"
 	draftModelPath         = modelVolumeMountPath + "/draft"
-	modelDownloadImage     = "ghcr.io/astral-sh/uv:python3.12-dhi"
 	modelDownloadContainer = "model-download"
 )
 
@@ -36,43 +34,40 @@ func patternArgs(flag string) []string {
 
 // Protocols supported in spec.base and spec.draft.
 const (
-	protocolHuggingFace = "hf"
-	protocolModelPack   = "modelpack"
+	protocolModelPack = "modelpack"
 )
 
 // downloadContainers returns one downloader container per weights fetch (base and optional draft).
 func downloadContainers(artifact *v1alpha1.ModelArtifact) []corev1.Container {
-	fetches := []struct{ repoID, outputDir string }{
-		{artifact.BaseRepoID(), baseModelPath},
+	containers := []corev1.Container{
+		downloadContainer(modelDownloadContainer, artifact.Spec.Base, baseModelPath),
 	}
-	if draft := artifact.DraftRepoID(); draft != "" {
-		fetches = append(fetches, struct{ repoID, outputDir string }{draft, draftModelPath})
-	}
-
-	protocol, _, _ := strings.Cut(artifact.Spec.Base, "://")
-	containers := make([]corev1.Container, 0, len(fetches))
-	for i, fetch := range fetches {
-		name := modelDownloadContainer
-		if i > 0 {
-			name += "-draft"
-		}
-		switch protocol {
-		case protocolModelPack:
-			containers = append(containers, modelPackContainer(name, fetch.repoID, fetch.outputDir))
-		case protocolHuggingFace:
-			fallthrough
-		default:
-			containers = append(containers, huggingFaceContainer(name, fetch.repoID, fetch.outputDir))
-		}
-		containers[i].SecurityContext = hardenedContainerSecurityContext(distrolessNobody)
-		containers[i].Env = cacheEnv
-		// Scratch space for the read-only root filesystem.
-		containers[i].VolumeMounts = append(containers[i].VolumeMounts,
-			corev1.VolumeMount{Name: "cache", MountPath: "/cache"},
-			corev1.VolumeMount{Name: "tmp", MountPath: "/tmp"},
-		)
+	if artifact.DraftRepoID() != "" {
+		containers = append(containers,
+			downloadContainer(modelDownloadContainer+"-draft", *artifact.Spec.Draft, draftModelPath))
 	}
 	return containers
+}
+
+// downloadContainer returns the downloader container for one weights fetch.
+func downloadContainer(name, source, outputDir string) corev1.Container {
+	var container corev1.Container
+	switch protocol, repoID, _ := strings.Cut(source, "://"); protocol {
+	case protocolModelPack:
+		container = modelPackContainer(repoID, outputDir)
+	default:
+		container = huggingFaceContainer(repoID, outputDir)
+	}
+	container.Name = name
+	container.SecurityContext = hardenedContainerSecurityContext(distrolessNobody)
+	container.Env = cacheEnv
+	// The weights destination, plus scratch space for the read-only root filesystem.
+	container.VolumeMounts = append(container.VolumeMounts,
+		modelVolumeMount(),
+		corev1.VolumeMount{Name: "cache", MountPath: "/cache"},
+		corev1.VolumeMount{Name: "tmp", MountPath: "/tmp"},
+	)
+	return container
 }
 
 // BuildArtifactDownloadJob returns the artifact's prefetch Job.
@@ -103,21 +98,6 @@ func BuildArtifactDownloadJob(artifact *v1alpha1.ModelArtifact, name string) *ba
 	job.Name = name
 	job.Namespace = artifact.Namespace
 	return job
-}
-
-// huggingFaceContainer downloads weights with the Hugging Face CLI.
-func huggingFaceContainer(name, repoID, outputDir string) corev1.Container {
-	return corev1.Container{
-		Name:    name,
-		Image:   modelDownloadImage,
-		Command: []string{"uvx"},
-		Args: slices.Concat(
-			// Invoked as a module since uv's console-script shims need /bin/sh, absent from distroless.
-			[]string{"--from", "huggingface_hub", "python", "-m", "huggingface_hub.cli.hf", "download", repoID, "--local-dir", outputDir},
-			patternArgs("--include"),
-		),
-		VolumeMounts: []corev1.VolumeMount{modelVolumeMount()},
-	}
 }
 
 // modelDownloadInitContainers returns the init containers downloading weights into the pod-local model volume.

@@ -14,8 +14,8 @@ import (
 	"github.com/cobaltcore-dev/thalamus/internal/operator/testutil"
 )
 
-func TestModelPackFetchArgs(t *testing.T) {
-	got := modelPackFetchArgs("ghcr.io/modelpack/tiny-qwen:latest", baseModelPath)
+func TestModelPackContainerArgs(t *testing.T) {
+	got := modelPackContainer("ghcr.io/modelpack/tiny-qwen:latest", baseModelPath).Args
 	want := []string{
 		"fetch",
 		"--storage-dir", modelPackStorageDir,
@@ -29,11 +29,11 @@ func TestModelPackFetchArgs(t *testing.T) {
 		"--patterns", "*.jinja",
 	}
 	if !slices.Equal(got, want) {
-		t.Errorf("modelPackFetchArgs:\ngot:  %v\nwant: %v", got, want)
+		t.Errorf("modelPackContainer args:\ngot:  %v\nwant: %v", got, want)
 	}
 	for _, a := range got {
 		if strings.Contains(a, "modelpack://") {
-			t.Errorf("modelPackFetchArgs must strip the modelpack:// scheme:\ngot: %v", got)
+			t.Errorf("modelPackContainer args must strip the modelpack:// scheme:\ngot: %v", got)
 		}
 	}
 }
