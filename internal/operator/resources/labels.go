@@ -4,7 +4,7 @@
 package resources
 
 import (
-	"github.com/cobaltcore-dev/thalamus/api/v1alpha1"
+	"github.com/thalamus-ai/provider-native/api/v1alpha1"
 )
 
 // Label keys the operator sets on the workloads and services it creates.

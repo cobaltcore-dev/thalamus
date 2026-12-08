@@ -56,7 +56,7 @@ jobs:
           file: Dockerfile
           target: release
           platforms: linux/amd64
-          tags: ghcr.io/cobaltcore-dev/thalamus:${{ steps.meta.outputs.image_tag }}
+          tags: ghcr.io/thalamus-ai/provider-native:${{ steps.meta.outputs.image_tag }}
           outputs: type=docker,dest=${{ runner.temp }}/build-artifacts/operator-image.tar
           cache-from: type=gha,scope=e2e-operator
           cache-to: type=gha,mode=max,scope=e2e-operator

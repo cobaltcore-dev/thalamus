@@ -9,8 +9,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	gatewayv1 "sigs.k8s.io/gateway-api/apis/v1"
 
-	"github.com/cobaltcore-dev/thalamus/api/v1alpha1"
-	"github.com/cobaltcore-dev/thalamus/internal/operator/testutil"
+	"github.com/thalamus-ai/provider-native/api/v1alpha1"
+	"github.com/thalamus-ai/provider-native/internal/operator/testutil"
 )
 
 func TestBuildModelListRoute(t *testing.T) {

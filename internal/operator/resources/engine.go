@@ -11,8 +11,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
 
-	"github.com/cobaltcore-dev/thalamus/api/v1alpha1"
-	"github.com/cobaltcore-dev/thalamus/internal/operator/resources/helpers"
+	"github.com/thalamus-ai/provider-native/api/v1alpha1"
+	"github.com/thalamus-ai/provider-native/internal/operator/resources/helpers"
 )
 
 // engineHTTPPort is the TCP port the engine listens on.

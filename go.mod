@@ -1,7 +1,7 @@
 // Copyright SAP SE
 // SPDX-License-Identifier: Apache-2.0
 
-module github.com/cobaltcore-dev/thalamus
+module github.com/thalamus-ai/provider-native
 
 go 1.27.0
 

@@ -8,7 +8,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/apimachinery/pkg/types"
 
-	"github.com/cobaltcore-dev/thalamus/api/v1alpha1"
+	"github.com/thalamus-ai/provider-native/api/v1alpha1"
 )
 
 const (

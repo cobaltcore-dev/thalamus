@@ -117,5 +117,5 @@ There is still work ahead before the artifact lifecycle is production-ready:
 
 The CRD is fully documented in the
 [Model CRD API reference](/reference/model-crd-api), with ready-to-run examples
-in the [`examples/`](https://github.com/cobaltcore-dev/thalamus/tree/main/examples)
+in the [`examples/`](https://github.com/thalamus-ai/provider-native/tree/main/examples)
 directory of the repository.
