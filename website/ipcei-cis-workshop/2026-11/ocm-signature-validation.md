@@ -52,27 +52,19 @@ walk-through of
 ## Pulling a model out of the catalog
 
 Once the signed component is pushed, resolving and extracting a model is two
-steps. First, the OCM CLI is required to extract the component version in order
-to pick the first model's image reference:
+steps. The OCM CLI reads the image reference of the model we want out of the
+component descriptor. The model itself is then fetched with `modctl fetch`,
+using the same file patterns as the artifact downloader in Thalamus:
 
 ```bash
 REF=your.registry/org-name/component-descriptors/sap.com/model-catalog:1.0.0
+MODEL=ghcr.io/modelpack/qwen-qwen2.5-0.5b-instruct:latest
 OUT=./model
 
-IMAGE=$(ocm get cv "$REF" -o json \
-  | jq -r '[.[].component.resources[].access.imageReference // empty] | first // empty')
-echo "$IMAGE"
-REPO=${IMAGE%@*}
-```
-
-Then the model artifacts are fetched with `modctl fetch`, restricted to the
-same file patterns the artifact downloader uses in Thalamus:
-
-```bash
 modctl fetch --output "$OUT" \
   --patterns "*.safetensors" --patterns "*.json" \
   --patterns "*.txt" --patterns "*.model" --patterns "*.jinja" \
-  "$REPO"
+  "$MODEL"
 ```
 
 That pattern list is exactly the set of files the

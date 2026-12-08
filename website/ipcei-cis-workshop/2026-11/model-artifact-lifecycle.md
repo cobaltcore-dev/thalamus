@@ -18,7 +18,8 @@ once instead:
 
 ## The `ModelArtifact` CRD
 
-A `ModelArtifact` is a namespaced resource describing remote model weights:
+A `ModelArtifact` describes where a model's remote weights live and, optionally, where
+they should be stored in the cluster:
 
 ```yaml
 apiVersion: thalamus.cloud/v1alpha1
@@ -31,18 +32,12 @@ spec:
   volume:
     claimName: model-data                          # optional prefetch target
 ```
-The spec lets operators configure the following attributes:
 
-- `spec.base` is the remote location of the base weights, an `hf://` URL or a
-  [`modelpack://`](/ipcei-cis-workshop/2026-11/modelpack-oci-distribution)
-  URL. A `Model`'s `artifactRef` points at it, and the engine loads the weights
-  from there.
-- `spec.draft` is an optional second location for draft weights, used for
-  speculative decoding. When set, the draft is downloaded next to the base
-  model and passed to the engine via `--spec-model`.
-- `spec.volume` is an optional PVC reference. When set, the weights are
-  prefetched into the PVC before the model starts. Without it, they are
-  downloaded into the engine pod at startup.
+The `base` field points at the weights, as an `hf://` URL or a
+[`modelpack://`](/ipcei-cis-workshop/2026-11/modelpack-oci-distribution) URL.
+An optional `draft` field selects a second set of weights for speculative
+decoding, and `volume` points at a PVC so the weights can be prefetched and
+reused.
 
 A `Model` points at the artifact through `artifactRef` and inherits everything
 about the weights, tokenizer, and serving configuration from it. The same
@@ -67,40 +62,26 @@ spec:
 
 ## Downloading the weights
 
-The artifact can be delivered in two ways, and the operator picks based on
-whether `spec.volume` is set.
+The weights reach the engine one of two ways, depending on whether the artifact
+references a PVC.
 
 ### 1. Prefetch: a download Job fills a PVC
 
-When the artifact references a PVC, the `ModelArtifact` reconciler applies a
-Kubernetes Job named `<artifactName>-download` that pulls the weights into the
-volume before the `Model` that references it is ever deployed. The Job runs one
-downloader container per fetch (base, and draft when configured), each with
-file-pattern filtering so we only pull weights, config, tokenizer, and
-prompt-template files:
-
-```go
-var modelFilePatterns = []string{"*.safetensors", "*.json", "*.txt", "*.model", "*.jinja"}
-```
-Downloads run through the Hugging Face CLI for `hf://` sources and through
-`modctl` for `modelpack://` sources, see the
-[ModelPack post](/ipcei-cis-workshop/2026-11/modelpack-oci-distribution). The
-Job uses `RestartPolicy: OnFailure` with a small backoff limit, so transient
-network errors retry without human intervention.
+With a PVC, a download Job fills the volume before the model is deployed. It
+pulls only the files needed for serving, the weights, config, tokenizer, and
+prompt template. Downloads run through the Hugging Face CLI for `hf://` sources
+and through `modctl` for `modelpack://` sources, see the
+[ModelPack post](/ipcei-cis-workshop/2026-11/modelpack-oci-distribution).
+Transient network errors retry on their own, so a slow registry does not need
+human attention.
 
 ### 2. At startup: an init container downloads into the engine pod
 
-When no PVC is set, the weights are downloaded directly into the engine pod
-through init containers, which is useful when reusability is not needed or no
-PVC storage is available. The downloaders are prepended
-so the weights are in place before any user-defined init container runs. The
-model path is pinned ahead of the engine's own args so user args cannot drop
-it, and a draft is appended last as `--spec-model=<draftPath>` so it overrides
-anything the user provided.
-
-This mode needs no storage provisioning and is the closest to the old behavior.
-The difference is that the download is now declarative, filtered to the files
-that matter, and visible as explicit init containers in the pod spec.
+Without a PVC, the weights are downloaded directly into the engine pod through
+init containers, which is useful when reusability is not needed or no PVC
+storage is available. This mode needs no storage provisioning and is the
+closest to the old behavior. The difference is that the download is now
+declarative, filtered to the files that matter, and visible in the pod spec.
 
 ## Demo walkthrough
 
