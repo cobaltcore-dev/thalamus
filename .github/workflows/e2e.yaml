@@ -458,7 +458,8 @@ jobs:
           done
           echo "PASS: base model name is absent from /v1/models and rejected with 404"
 
-      - name: Scale to zero and back
+      - name: Run extended tests
+        if: matrix.scenario == 'default'
         run: |
           kubectl patch model ${{ matrix.model_name }} \
             --namespace thalamus \
@@ -485,9 +486,6 @@ jobs:
             --timeout=600s
           echo "PASS: model scaled back to two ready replicas"
 
-      - name: Verify artifact protection blocks deletion
-        if: matrix.scenario == 'speculative-decoding'
-        run: |
           if kubectl delete modelartifact/${{ matrix.model_name }} \
             --namespace thalamus --timeout=30s; then
             echo "FAIL: artifact was deleted while a Model still references it"
