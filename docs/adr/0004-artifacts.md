@@ -1,6 +1,8 @@
 # Thalamus Model Artifacts
 
-> Status: no decision yet (lean: 3 vs 4 to be decided).
+---
+status: Option 4.
+---
 
 ## Goals
 
@@ -9,7 +11,7 @@
 - validation/checksums (`checksum:` TBD)
 - easy abstraction; backend-agnostic (ADR-0003), `native`-only first
 
-Drivers: D1 decoupled lifecycle (prefetch, dedup across Models, validate artifacts) / D2 CEL validation / D3 per remote maintanance/changes (CRD + code).
+Drivers: D1 decoupled lifecycle (prefetch, dedup across Models, validate artifacts) / D2 CEL validation / D3 per remote maintenance/changes (CRD + code).
 
 ## Landscape
 
