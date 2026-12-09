@@ -81,7 +81,7 @@ func (b *ModelBuilder) Draft(draft string) *ModelBuilder {
 
 // BuildModel returns the configured Model fixture.
 func (b *ModelBuilder) BuildModel() *v1alpha1.Model {
-	b.model.Status.Identifiers = v1alpha1.Identifiers(b.model.Spec.Aliases, b.artifact.BaseRepoID())
+	b.model.Status.Identifiers = v1alpha1.Identifiers(b.model.Spec.Aliases, b.artifact.BaseModelID())
 	return b.model
 }
 
