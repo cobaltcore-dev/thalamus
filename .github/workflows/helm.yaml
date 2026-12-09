@@ -80,7 +80,9 @@ jobs:
             type=raw,value=latest,enable={{is_default_branch}}
 
       - name: Helm login to ghcr.io
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u ${{ github.repository_owner }} --password-stdin
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "${GITHUB_TOKEN}" | helm registry login ghcr.io -u ${{ github.repository_owner }} --password-stdin
 
       # Tags that are not valid semver (branch, latest, SHA) are published as
       # 0.0.0-<tag> so they remain selectable via --version.
