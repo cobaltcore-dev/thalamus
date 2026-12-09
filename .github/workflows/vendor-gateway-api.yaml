@@ -11,6 +11,9 @@ on:
       - 'helm/gateway-api/**'
       - 'helm/gateway-api-inference-extension/**'
 
+permissions:
+  contents: read
+
 concurrency:
   group: vendor-gateway-api-${{ github.event.pull_request.number }}
   cancel-in-progress: true
