@@ -144,17 +144,17 @@ kubectl wait model/qwen3-6-27b --namespace thalamus --for=condition=Ready --time
 For a CPU-only or local development setup, use the SmolLM2 example:
 
 ```bash
-kubectl apply -f https://raw.githubusercontent.com/cobaltcore-dev/thalamus/@@DOCS_VERSION@@/examples/model-smollm2-cpu.yaml
+kubectl apply -f https://raw.githubusercontent.com/cobaltcore-dev/thalamus/@@DOCS_VERSION@@/examples/model-smollm2-cpu-vllm.yaml
 ```
 
 Wait for the model to become ready:
 
 ```bash
-kubectl wait model/smollm2-135m --namespace thalamus --for=condition=Ready --timeout=600s
+kubectl wait model/smollm2-135m-vllm --namespace thalamus --for=condition=Ready --timeout=600s
 ```
 
 ::: details CPU example manifest
-<<< ../examples/model-smollm2-cpu.yaml{yml}
+<<< ../examples/model-smollm2-cpu-vllm.yaml{yml}
 :::
 
 ## Step 5 — Access the stack

@@ -261,8 +261,9 @@ jobs:
 
       - name: Verify Model argument validation
         run: |
-          kubectl apply --dry-run=server -f ${{ github.workspace }}/examples/model-smollm2-cpu.yaml >/dev/null
-          echo "PASS: compliant Model admitted"
+          kubectl apply --dry-run=server -f ${{ github.workspace }}/examples/model-smollm2-cpu-vllm.yaml >/dev/null
+          kubectl apply --dry-run=server -f ${{ github.workspace }}/examples/model-smollm2-cpu-sglang.yaml >/dev/null
+          echo "PASS: compliant Models admitted"
           if kubectl apply --dry-run=server -f ${{ github.workspace }}/test/e2e/fixtures/model-forbidden-flags.yaml 2>&1 \
             | grep -q "must not set --port (managed by the operator)"; then
             echo "PASS: Model setting --port denied at admission"
@@ -297,10 +298,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - scenario: default
-            example: examples/model-smollm2-cpu.yaml
-            model_name: smollm2-135m
+          - scenario: vllm
+            example: examples/model-smollm2-cpu-vllm.yaml
+            model_name: smollm2-135m-vllm
             model_id: HuggingFaceTB/SmolLM2-135M-Instruct
+          - scenario: sglang
+            example: examples/model-smollm2-cpu-sglang.yaml
+            model_name: smollm2-135m-sglang
+            model_id: HuggingFaceTB/SmolLM2-135M-Instruct
+            validate_args: --skip responses
           - scenario: speculative-decoding
             example: examples/model-smollm2-360m-spec-cpu.yaml
             model_name: smollm2-360m-spec
@@ -414,7 +420,7 @@ jobs:
       - name: Run e2e validation
         env:
           MODEL: ${{ matrix.model_id }}
-        run: uv run test/e2e/validate.py
+        run: uv run test/e2e/validate.py ${{ matrix.validate_args }}
 
       - name: Add alias to the Model
         run: |
@@ -435,7 +441,7 @@ jobs:
       - name: Run e2e validation with alias
         env:
           MODEL: ${{ matrix.model_id }}-e2e
-        run: uv run test/e2e/validate.py
+        run: uv run test/e2e/validate.py ${{ matrix.validate_args }}
 
       - name: Assert old model name is no longer served
         env:
@@ -459,7 +465,7 @@ jobs:
           echo "PASS: base model name is absent from /v1/models and rejected with 404"
 
       - name: Run extended tests
-        if: matrix.scenario == 'default'
+        if: matrix.scenario == 'vllm'
         run: |
           kubectl patch model ${{ matrix.model_name }} \
             --namespace thalamus \

@@ -47,7 +47,7 @@ func TestBuildEngineDeployment(t *testing.T) {
 	if c.Image != model.Spec.Serving.Engine.Containers[0].Image {
 		t.Errorf("Image:\ngot:  %q\nwant: %q", c.Image, model.Spec.Serving.Engine.Containers[0].Image)
 	}
-	wantArgs := []string{"/models/base", "--max-model-len=512"}
+	wantArgs := []string{"/models/base", "--max-model-len=512", "--host=0.0.0.0", "--port=8000"}
 	if !slices.Equal(c.Args, wantArgs) {
 		t.Errorf("Args:\ngot:  %v\nwant: %v", c.Args, wantArgs)
 	}
@@ -178,7 +178,7 @@ func TestBuildEngineDeployment_PVCArtifactDraft(t *testing.T) {
 		t.Errorf("PVC-backed artifact must not download in the engine pod: %+v", dep.Spec.Template.Spec.InitContainers)
 	}
 	c := dep.Spec.Template.Spec.Containers[0]
-	want := []string{"/models/base", "--max-model-len=512", "--spec-model=/models/draft"}
+	want := []string{"/models/base", "--max-model-len=512", "--spec-model=/models/draft", "--host=0.0.0.0", "--port=8000"}
 	if !slices.Equal(c.Args, want) {
 		t.Errorf("Args:\ngot:  %v\nwant: %v", c.Args, want)
 	}
@@ -412,7 +412,7 @@ func TestBuildEngineDeployment_Aliases(t *testing.T) {
 	}
 	c := dep.Spec.Template.Spec.Containers[0]
 
-	want := []string{"/models/base", "--max-model-len=512"}
+	want := []string{"/models/base", "--max-model-len=512", "--host=0.0.0.0", "--port=8000"}
 	if !slices.Equal(c.Args, want) {
 		t.Errorf("Args:\ngot:  %v\nwant: %v", c.Args, want)
 	}
@@ -474,6 +474,8 @@ func TestBuildEngineDeployment_Draft(t *testing.T) {
 		"/models/base",
 		"--max-model-len=512",
 		"--spec-model=/models/draft",
+		"--host=0.0.0.0",
+		"--port=8000",
 	}
 	if !slices.Equal(c.Args, want) {
 		t.Errorf("Args:\ngot:  %v\nwant: %v", c.Args, want)

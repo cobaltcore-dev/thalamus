@@ -20,6 +20,8 @@ from anthropic import Anthropic
 from openai import OpenAI
 
 PROMPT = "What is the capital of France? Answer with a single word."
+ANSWER = "Paris"
+TEMPERATURE = 0
 
 
 @dataclass(frozen=True)
@@ -49,11 +51,11 @@ def check_completions(openai_client: OpenAI, _: Anthropic, model: str) -> None:
         model=model,
         messages=[{"role": "user", "content": PROMPT}],
         max_tokens=8,
-        temperature=0,
+        temperature=TEMPERATURE,
     )
     content = completion.choices[0].message.content or ""
-    assert "paris" in content.lower(), (
-        f"expected 'Paris' in chat completion, got: {content!r}"
+    assert ANSWER.lower() in content.lower(), (
+        f"expected {ANSWER!r} in chat completion, got: {content!r}"
     )
     print(f"PASS: POST /v1/chat/completions -> {content!r}")
 
@@ -62,9 +64,12 @@ def check_responses(openai_client: OpenAI, _: Anthropic, model: str) -> None:
     response = openai_client.responses.create(
         model=model,
         input=PROMPT,
+        temperature=TEMPERATURE,
     )
     content = response.output_text
-    assert "paris" in content.lower(), f"expected 'Paris' in response, got: {content!r}"
+    assert ANSWER.lower() in content.lower(), (
+        f"expected {ANSWER!r} in response, got: {content!r}"
+    )
     print(f"PASS: POST /v1/responses -> {content!r}")
 
 
@@ -73,9 +78,12 @@ def check_messages(_: OpenAI, anthropic_client: Anthropic, model: str) -> None:
         model=model,
         max_tokens=64,
         messages=[{"role": "user", "content": PROMPT}],
+        extra_body={"temperature": TEMPERATURE},
     )
     content = "".join(block.text for block in message.content if block.type == "text")
-    assert "paris" in content.lower(), f"expected 'Paris' in message, got: {content!r}"
+    assert ANSWER.lower() in content.lower(), (
+        f"expected {ANSWER!r} in message, got: {content!r}"
+    )
     print(f"PASS: POST /v1/messages -> {content!r}")
 
 

@@ -4,6 +4,7 @@
 package resources
 
 import (
+	"fmt"
 	"slices"
 
 	appsv1 "k8s.io/api/apps/v1"
@@ -34,23 +35,25 @@ func BuildEngineDeployment(model *v1alpha1.Model, artifact *v1alpha1.ModelArtifa
 	podSpec.DeprecatedServiceAccount = ""
 	podSpec.AutomountServiceAccountToken = new(false)
 
+	engine := helpers.GetContainerByName(&podSpec, "engine")
 	if artifact != nil {
-		c := helpers.GetContainerByName(&podSpec, "engine")
 		if artifact.UsesPVC() {
 			podSpec.Volumes = setVolume(podSpec.Volumes, ModelVolume(artifact))
 		} else {
 			podSpec.Volumes = setVolume(podSpec.Volumes, modelEmptyDirVolume())
 			// Prepend so the weights are in place before any user init container runs.
-			podSpec.InitContainers = append(modelDownloadInitContainers(c, artifact), podSpec.InitContainers...)
+			podSpec.InitContainers = append(modelDownloadInitContainers(engine, artifact), podSpec.InitContainers...)
 		}
-		c.VolumeMounts = setVolumeMount(c.VolumeMounts, modelVolumeMount())
+		engine.VolumeMounts = setVolumeMount(engine.VolumeMounts, modelVolumeMount())
 		// Prepend the model path after the merge so user args cannot drop it.
-		c.Args = append([]string{baseModelPath}, c.Args...)
+		engine.Args = append([]string{baseModelPath}, engine.Args...)
 		if artifact.DraftRepoID() != "" {
 			// Append last so the artifact's draft overrides any user-provided --spec-model.
-			c.Args = append(c.Args, "--spec-model="+draftModelPath)
+			engine.Args = append(engine.Args, "--spec-model="+draftModelPath)
 		}
 	}
+	// Bind the engine to the well-known address; appended last so it wins.
+	engine.Args = append(engine.Args, "--host=0.0.0.0", fmt.Sprintf("--port=%d", engineHTTPPort))
 
 	labels := engineLabels(model)
 
