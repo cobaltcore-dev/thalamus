@@ -105,7 +105,9 @@ jobs:
           REPO_NAME: ${{ github.event.repository.name }}
           DOCS_BASE_URL: ${{ steps.set-version.outputs.docs_base_url }}
         run: |
-          target="${LATEST_RELEASE}"
+          # TEMP: redirect to main until the resolution of paths in frozen releases is resolved.
+          target="main"
+          # target="${LATEST_RELEASE}"
           versions="${VERSIONS}"
           url="/${REPO_NAME}/${target}/"
           out="${RUNNER_TEMP}/root-redirect"
