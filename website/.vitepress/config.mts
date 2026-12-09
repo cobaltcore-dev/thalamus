@@ -131,7 +131,7 @@ export default {
     ],
 
     socialLinks: [
-      { icon: 'github', link: 'https://github.com/cobaltcore-dev/thalamus' },
+      { icon: 'github', link: repoUrl },
     ],
 
     search: {
