@@ -372,10 +372,12 @@ jobs:
             --timeout=120s
 
       - name: Create huggingface Secret
+        env:
+          HF_TOKEN: ${{ github.event_name != 'pull_request' && secrets.HF_TOKEN || '' }}
         run: |
           kubectl create secret generic hf-token \
             --namespace thalamus \
-            --from-literal=HF_TOKEN=${{ secrets.HF_TOKEN }}
+            --from-literal=HF_TOKEN="${HF_TOKEN}"
 
       - name: Apply Artifact and Model
         run: |
