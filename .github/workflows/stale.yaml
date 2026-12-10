@@ -7,6 +7,9 @@ on:
   schedule:
     - cron: "35 1 * * *"
 
+permissions:
+  contents: read
+
 jobs:
   close-issues:
     runs-on: ubuntu-latest

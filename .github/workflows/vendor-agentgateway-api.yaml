@@ -9,6 +9,9 @@ on:
     paths:
       - 'go.mod'
 
+permissions:
+  contents: read
+
 concurrency:
   group: vendor-agentgateway-api-${{ github.event.pull_request.number }}
   cancel-in-progress: true
