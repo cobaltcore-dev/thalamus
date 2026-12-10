@@ -85,4 +85,16 @@ func TestModelArtifactRepoIDs(t *testing.T) {
 	if got := modelpack.BaseRepoID(); got != want {
 		t.Errorf("BaseRepoID() modelpack:\ngot:  %q\nwant: %q", got, want)
 	}
+
+	git := &ModelArtifact{
+		Spec: ModelArtifactSpec{
+			Base: "git://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct",
+		},
+	}
+	if got, want := git.BaseRepoID(), "HuggingFaceTB/SmolLM2-135M-Instruct"; got != want {
+		t.Errorf("BaseRepoID() git:\ngot:  %q\nwant: %q", got, want)
+	}
+	if got, want := Identifiers(nil, git.BaseRepoID()), []Identifier{{Name: "HuggingFaceTB/SmolLM2-135M-Instruct", OwnedBy: "HuggingFaceTB"}}; !slices.Equal(got, want) {
+		t.Errorf("Identifiers() git:\ngot:  %v\nwant: %v", got, want)
+	}
 }

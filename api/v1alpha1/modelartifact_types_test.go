@@ -80,6 +80,17 @@ func TestSpecWeightsURLValidation(t *testing.T) {
 		{"modelpack without registry", "modelpack://tiny-qwen:latest", false},
 		{"modelpack uppercase path", "modelpack://ghcr.io/Modelpack/Tiny", false},
 		{"modelpack empty path segment", "modelpack://ghcr.io//tiny", false},
+		{"git huggingface repo", "git://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct", true},
+		{"git custom host with port", "git://gitlab.example.org:8443/group/model", true},
+		{"git nested group", "git://gitlab.example.org/group/subgroup/model", true},
+		{"git percent-encoded path", "git://github.com/org/repo%3Fname", true},
+		{"git trailing slash", "git://github.com/org/repo/", true},
+		{"git query parameter", "git://github.com/org/repo?ref=main", false},
+		{"git fragment", "git://github.com/org/repo#main", false},
+		{"git credentials in URI", "git://user:token@github.com/org/repo", false},
+		{"git missing repo", "git://github.com/org", false},
+		{"git invalid percent escape", "git://github.com/org/repo%zz", false},
+		{"git dangling percent", "git://github.com/org/repo%", false},
 	} {
 		for _, field := range []struct {
 			name  string

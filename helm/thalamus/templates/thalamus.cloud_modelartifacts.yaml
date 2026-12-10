@@ -47,18 +47,20 @@ spec:
                 maxLength: 2048
                 type: string
                 x-kubernetes-validations:
-                - message: spec.base must be an hf://<org>/<repo> or modelpack://<registry>/<path>[:tag][@digest]
-                    URL
+                - message: spec.base must be an hf://<org>/<repo>, modelpack://<registry>/<path>[:tag][@digest],
+                    or git://<host>/<owner>/<repo> URL without query or fragment
                   rule: self.matches('^hf://[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$') ||
                     self.matches('^modelpack://[a-z0-9.-]+(:[0-9]+)?(/[a-z0-9][a-z0-9._-]*)+(:[A-Za-z0-9_][A-Za-z0-9._-]{0,127})?(@[A-Za-z0-9]+:[A-Fa-f0-9]{32,})?$')
+                    || self.matches('^git://[^/?#@%]+/[^/?#@%]+/([^?#%]|%[0-9A-Fa-f]{2})+$')
               draft:
                 maxLength: 2048
                 type: string
                 x-kubernetes-validations:
-                - message: spec.draft must be an hf://<org>/<repo> or modelpack://<registry>/<path>[:tag][@digest]
-                    URL
+                - message: spec.draft must be an hf://<org>/<repo>, modelpack://<registry>/<path>[:tag][@digest],
+                    or git://<host>/<owner>/<repo> URL without query or fragment
                   rule: self.matches('^hf://[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$') ||
                     self.matches('^modelpack://[a-z0-9.-]+(:[0-9]+)?(/[a-z0-9][a-z0-9._-]*)+(:[A-Za-z0-9_][A-Za-z0-9._-]{0,127})?(@[A-Za-z0-9]+:[A-Fa-f0-9]{32,})?$')
+                    || self.matches('^git://[^/?#@%]+/[^/?#@%]+/([^?#%]|%[0-9A-Fa-f]{2})+$')
               volume:
                 properties:
                   claimName:
