@@ -62,6 +62,7 @@ def check_responses(openai_client: OpenAI, _: Anthropic, model: str) -> None:
     response = openai_client.responses.create(
         model=model,
         input=PROMPT,
+        temperature=0,
     )
     content = response.output_text
     assert "paris" in content.lower(), f"expected 'Paris' in response, got: {content!r}"
@@ -73,6 +74,7 @@ def check_messages(_: OpenAI, anthropic_client: Anthropic, model: str) -> None:
         model=model,
         max_tokens=64,
         messages=[{"role": "user", "content": PROMPT}],
+        extra_body={"temperature": 0},
     )
     content = "".join(block.text for block in message.content if block.type == "text")
     assert "paris" in content.lower(), f"expected 'Paris' in message, got: {content!r}"

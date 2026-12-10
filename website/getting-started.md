@@ -33,10 +33,6 @@ following are expected to already be present in the cluster:
 The Gateway API, Gateway API inference extension, and agentgateway CRDs are
 bundled with the install (Step 1).
 
-### Accounts
-
-- A [Hugging Face](https://huggingface.co) account with a [read token](https://huggingface.co/settings/tokens) and access to the models you want to serve
-
 ## Step 1 — Deploy the stack
 
 Thalamus installs as a single Helm chart bundling the Thalamus operator, the agentgateway controller, and all required CRDs (Thalamus, Gateway API, inference extension, agentgateway). Everything is enabled by default:
@@ -68,21 +64,7 @@ Likewise, if you run agentgateway as separate releases, disable its bundled CRDs
 with `--set agentgateway-crds.enabled=false`, and
 disable its bundled controller with `--set agentgateway.enabled=false`.
 
-## Step 2 — Create the Hugging Face secret
-
-Model pods pull their weights from Hugging Face at startup. The engine reads
-the token from the standard `HF_TOKEN` environment variable, which you set on
-the engine container yourself. Public models work without it, but a token
-avoids anonymous rate limits. The examples read `HF_TOKEN` from a secret named
-`hf-token` in the `thalamus` namespace; create it with:
-
-```bash
-kubectl create secret generic hf-token \
-  --from-literal=HF_TOKEN="$HF_TOKEN" \
-  --namespace thalamus
-```
-
-## Step 3 — Create the inference gateway
+## Step 2 — Create the inference gateway
 
 The Gateway is not part of the helm release; you create and own it. The
 operator attaches all of its routes — per-model traffic and the
@@ -121,7 +103,7 @@ The example also shows how to configure the data plane through an
 <<< ../examples/gateway.yaml{yml}
 :::
 
-## Step 4 — Deploy a model
+## Step 3 — Deploy a model
 
 Models are declared as `thalamus.cloud/v1alpha1 Model` resources. Ready-to-apply
 manifests for various setups live in the
@@ -157,7 +139,7 @@ kubectl wait model/smollm2-135m --namespace thalamus --for=condition=Ready --tim
 <<< ../examples/model-smollm2-cpu.yaml{yml}
 :::
 
-## Step 5 — Access the stack
+## Step 4 — Access the stack
 
 Once the pods are running, the inference gateway exposes an OpenAI-compatible
 API. Point `GATEWAY_HOST` at the endpoint you want to use, then send requests.

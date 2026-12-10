@@ -371,12 +371,6 @@ jobs:
             --for=condition=Programmed=True \
             --timeout=120s
 
-      - name: Create huggingface Secret
-        run: |
-          kubectl create secret generic hf-token \
-            --namespace thalamus \
-            --from-literal=HF_TOKEN=${{ secrets.HF_TOKEN }}
-
       - name: Apply Artifact and Model
         run: |
           kubectl apply -f ${{ github.workspace }}/${{ matrix.example }}
