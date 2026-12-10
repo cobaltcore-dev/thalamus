@@ -37,7 +37,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: cobaltcore-dev/cortex
-          ref: ccb81e86a1871e48a8b7d959ce1ddd62b71215bc
+          ref: 04498ac9fad03dcbfc9988747946953a2376aadf
           path: .cortex-agent
           sparse-checkout: .github/actions
           persist-credentials: false
@@ -63,7 +63,7 @@ jobs:
             --max-turns 50
             --permission-mode auto
             --allowedTools "Read,Write,Bash(helm repo add *),Bash(helm repo update),Bash(helm show chart *),Bash(gh pr comment:*),Bash(gh pr view:*),Bash(gh pr diff:*),WebFetch"
-          cortex_ref: ccb81e86a1871e48a8b7d959ce1ddd62b71215bc
+          cortex_ref: 04498ac9fad03dcbfc9988747946953a2376aadf
           aicore_resource_group: ${{ secrets.AICORE_RESOURCE_GROUP }}
           aicore_base_url: ${{ secrets.AICORE_BASE_URL }}
           aicore_auth_url: ${{ secrets.AICORE_AUTH_URL }}

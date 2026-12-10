@@ -32,7 +32,7 @@ permissions:
 
 jobs:
   cortex-agents:
-    uses: cobaltcore-dev/cortex/.github/workflows/cortex-agents-entry.yaml@ccb81e86a1871e48a8b7d959ce1ddd62b71215bc
+    uses: cobaltcore-dev/cortex/.github/workflows/cortex-agents-entry.yaml@04498ac9fad03dcbfc9988747946953a2376aadf
     secrets:
       AICORE_RESOURCE_GROUP: ${{ secrets.AICORE_RESOURCE_GROUP }}
       AICORE_BASE_URL: ${{ secrets.AICORE_BASE_URL }}
