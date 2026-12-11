@@ -25,10 +25,10 @@ to an OCI artifact and creates the corresponding Flux `OCIRepository` and `HelmR
 
 ```yaml
 components:
-  - name: github.com/thalamus-ai/provider-native
+  - name: github.com/cobaltcore-dev/thalamus
     version: 0.1.0
     provider:
-      name: thalamus-ai
+      name: cobaltcore-dev
     resources:
       - name: thalamus-chart
         type: helmChart
@@ -49,10 +49,10 @@ components:
         version: 0.1.0
         access:
           type: ociArtifact
-          imageReference: ghcr.io/thalamus-ai/provider-native:latest
+          imageReference: ghcr.io/cobaltcore-dev/thalamus:latest
     componentReferences:
       - name: thalamus-crds
-        componentName: github.com/thalamus-ai/provider-native/thalamus-crds
+        componentName: github.com/cobaltcore-dev/thalamus/thalamus-crds
         version: 0.1.0
       # ... gateway-api-crds, gpu-operator, kube-prometheus-stack, open-webui, etc.
 ```

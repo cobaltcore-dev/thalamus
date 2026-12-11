@@ -42,7 +42,7 @@ bundled with the install (Step 1).
 Thalamus installs as a single Helm chart bundling the Thalamus operator, the agentgateway controller, and all required CRDs (Thalamus, Gateway API, inference extension, agentgateway). Everything is enabled by default:
 
 ```bash
-helm upgrade --install thalamus oci://ghcr.io/thalamus-ai/charts/thalamus \
+helm upgrade --install thalamus oci://ghcr.io/cobaltcore-dev/charts/thalamus \
   --namespace thalamus --create-namespace --wait \
   --version @@CHART_VERSION@@
 ```
@@ -58,7 +58,7 @@ disable the matching dependencies:
   Thalamus needs; disable only if your cluster already provides it
 
 ```bash
-helm upgrade --install thalamus oci://ghcr.io/thalamus-ai/charts/thalamus \
+helm upgrade --install thalamus oci://ghcr.io/cobaltcore-dev/charts/thalamus \
   --namespace thalamus --create-namespace --wait \
   --version @@CHART_VERSION@@ \
   --set gateway-api.enabled=false

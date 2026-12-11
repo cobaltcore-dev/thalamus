@@ -52,7 +52,7 @@ agentgateway:
 ```
 
 ```bash
-helm upgrade --install thalamus oci://ghcr.io/thalamus-ai/charts/thalamus \
+helm upgrade --install thalamus oci://ghcr.io/cobaltcore-dev/charts/thalamus \
   --namespace thalamus --wait --reuse-values \
   --version @@CHART_VERSION@@ \
   -f my-cluster.yaml
