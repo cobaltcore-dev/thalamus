@@ -96,6 +96,12 @@ export default {
         ],
       },
       {
+        text: 'Project',
+        items: [
+          { text: 'Migration & Repository Structure', link: '/migration-and-repository-structure' },
+        ],
+      },
+      {
         text: 'Community',
         collapsed: false,
         items: [
