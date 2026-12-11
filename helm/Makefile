@@ -23,7 +23,7 @@ vendor-crds: ## Re-download vendored upstream CRDs from their pinned release tag
 update-thalamus-deps: ## Bump umbrella chart dependency pins and rebuild its lockfile.
 	awk -v gv="$(GATEWAY_API_VERSION)" -v iv="$(GATEWAY_API_INFERENCE_EXTENSION_VERSION)" \
 		'/^  - name: gateway-api-inference-extension$$/ { dep = "i" } /^  - name: gateway-api$$/ { dep = "g" } dep == "g" && /^    version:/ { sub(/^    version: .*/, "    version: " gv); dep = "" } dep == "i" && /^    version:/ { sub(/^    version: .*/, "    version: " iv); dep = "" } { print }' \
-		thalamus/Chart.yaml > thalamus/Chart.yaml.tmp
-	mv thalamus/Chart.yaml.tmp thalamus/Chart.yaml
-	helm dependency update thalamus
-	rm -rf thalamus/charts
+		provider-native/Chart.yaml > provider-native/Chart.yaml.tmp
+	mv provider-native/Chart.yaml.tmp provider-native/Chart.yaml
+	helm dependency update provider-native
+	rm -rf provider-native/charts

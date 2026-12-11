@@ -39,10 +39,10 @@ jobs:
           version: v4.3.3
 
       - name: Build dependencies
-        run: helm dependency build helm/thalamus
+        run: helm dependency build helm/provider-native
 
       - name: Lint
-        run: helm lint helm/thalamus
+        run: helm lint helm/provider-native
 
   publish:
     name: Publish
@@ -64,7 +64,7 @@ jobs:
           version: v4.3.3
 
       - name: Build dependencies
-        run: helm dependency build helm/thalamus
+        run: helm dependency build helm/provider-native
 
       # Same tag strategy as the Docker workflow, so chart tags match image tags.
       - name: Compute image tags
@@ -99,9 +99,9 @@ jobs:
             else
               version="0.0.0-${tag}"
             fi
-            helm package "helm/thalamus" -d "${dist}" \
+            helm package "helm/provider-native" -d "${dist}" \
               --version "${version}" --app-version "${tag}"
-            helm push "${dist}/thalamus-${version}.tgz" \
+            helm push "${dist}/provider-native-${version}.tgz" \
               "oci://ghcr.io/${{ github.repository_owner }}/charts"
-            echo "Pushed oci://ghcr.io/${{ github.repository_owner }}/charts/thalamus:${version} (appVersion ${tag})"
+            echo "Pushed oci://ghcr.io/${{ github.repository_owner }}/charts/provider-native:${version} (appVersion ${tag})"
           done <<< "${TAGS}"
