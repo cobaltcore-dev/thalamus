@@ -72,12 +72,12 @@ jobs:
           APP_VERSION: ${{ steps.meta.outputs.image_tag }}
           CHART_VERSION: ${{ steps.meta.outputs.chart_version }}
         run: |
-          helm dependency build helm/thalamus
-          helm package helm/thalamus -d "${RUNNER_TEMP}/build-artifacts" \
+          helm dependency build helm/provider-native
+          helm package helm/provider-native -d "${RUNNER_TEMP}/build-artifacts" \
             --version "${CHART_VERSION}" \
             --app-version "${APP_VERSION}"
-          mv "${RUNNER_TEMP}/build-artifacts/thalamus-${CHART_VERSION}.tgz" \
-            "${RUNNER_TEMP}/build-artifacts/thalamus-chart.tgz"
+          mv "${RUNNER_TEMP}/build-artifacts/provider-native-${CHART_VERSION}.tgz" \
+            "${RUNNER_TEMP}/build-artifacts/provider-native-chart.tgz"
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -154,9 +154,9 @@ jobs:
       - name: Pre-install agentgateway CRDs from upstream
         if: matrix.agentgateway == 'preinstalled'
         run: |
-          version="$(awk '/^  - name: agentgateway-crds$/ { f = 1; next } f && /^    version:/ { print $2; exit }' helm/thalamus/Chart.yaml)"
+          version="$(awk '/^  - name: agentgateway-crds$/ { f = 1; next } f && /^    version:/ { print $2; exit }' helm/provider-native/Chart.yaml)"
           if [ -z "$version" ]; then
-            echo "FAIL: could not parse agentgateway-crds chart version from helm/thalamus/Chart.yaml"
+            echo "FAIL: could not parse agentgateway-crds chart version from helm/provider-native/Chart.yaml"
             exit 1
           fi
           helm upgrade --install agentgateway-crds oci://cr.agentgateway.dev/charts/agentgateway-crds \
@@ -176,9 +176,9 @@ jobs:
       - name: Pre-install agentgateway from upstream
         if: matrix.agentgateway == 'preinstalled'
         run: |
-          version="$(awk '/^  - name: agentgateway$/ { f = 1; next } f && /^    version:/ { print $2; exit }' helm/thalamus/Chart.yaml)"
+          version="$(awk '/^  - name: agentgateway$/ { f = 1; next } f && /^    version:/ { print $2; exit }' helm/provider-native/Chart.yaml)"
           if [ -z "$version" ]; then
-            echo "FAIL: could not parse agentgateway chart version from helm/thalamus/Chart.yaml"
+            echo "FAIL: could not parse agentgateway chart version from helm/provider-native/Chart.yaml"
             exit 1
           fi
           helm upgrade --install agentgateway oci://cr.agentgateway.dev/charts/agentgateway \
@@ -204,7 +204,7 @@ jobs:
             flags+=(--set agentgateway.enabled=false)
           fi
           helm upgrade --install thalamus \
-            "${RUNNER_TEMP}/build-artifacts/thalamus-chart.tgz" \
+            "${RUNNER_TEMP}/build-artifacts/provider-native-chart.tgz" \
             --namespace thalamus \
             --create-namespace \
             --wait \
@@ -353,7 +353,7 @@ jobs:
           IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
         run: |
           helm upgrade --install thalamus \
-            "${RUNNER_TEMP}/build-artifacts/thalamus-chart.tgz" \
+            "${RUNNER_TEMP}/build-artifacts/provider-native-chart.tgz" \
             --namespace thalamus \
             --create-namespace \
             --wait \

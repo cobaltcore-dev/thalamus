@@ -22,7 +22,7 @@ docs: crd-ref-docs ## Generate API reference documentation from Go types.
 .PHONY: crds
 crds: controller-gen ## Generate CRD manifests from type annotations.
 	$(CONTROLLER_GEN) crd:allowDangerousTypes=true,maxDescLen=0 paths="./..." \
-		output:crd:artifacts:config=helm/thalamus/templates
+		output:crd:artifacts:config=helm/provider-native/templates
 
 .PHONY: deepcopy
 deepcopy: controller-gen ## Generate code containing DeepCopy, DeepCopyInto, and DeepCopyObject method implementations.
@@ -48,12 +48,12 @@ go-test: ## Run Go tests.
 	go test ./...
 
 .PHONY: helm-unittest
-helm-unittest: ## Run Helm unit tests for the thalamus chart.
+helm-unittest: ## Run Helm unit tests for the provider-native chart.
 	@set -e; \
 	if ! helm plugin list | grep -q "^unittest"; then \
 		helm plugin install https://github.com/helm-unittest/helm-unittest.git --version $(HELM_UNITTEST_VERSION) --verify=false; \
 	fi
-	helm unittest helm/thalamus
+	helm unittest helm/provider-native
 
 .PHONY: testsum
 testsum: gotestsum ## Run all tests (clean output for passing, verbose for failing). Options: WATCH=1, RUN=<pattern>, PACKAGE=<pkg>, FORMAT=<fmt>
