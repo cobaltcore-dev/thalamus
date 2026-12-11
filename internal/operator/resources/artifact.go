@@ -35,6 +35,7 @@ func patternArgs(flag string) []string {
 // Protocols supported in spec.base and spec.draft.
 const (
 	protocolModelPack = "modelpack"
+	protocolS3        = "s3"
 )
 
 // downloadContainers returns one downloader container per weights fetch (base and optional draft).
@@ -55,6 +56,8 @@ func downloadContainer(name, source, outputDir string) corev1.Container {
 	switch protocol, repoID, _ := strings.Cut(source, "://"); protocol {
 	case protocolModelPack:
 		container = modelPackContainer(repoID, outputDir)
+	case protocolS3:
+		container = s3Container(repoID, outputDir)
 	default:
 		container = huggingFaceContainer(repoID, outputDir)
 	}

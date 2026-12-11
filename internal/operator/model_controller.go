@@ -106,7 +106,7 @@ func (r *ModelReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl
 
 func modelIdentifiers(model *v1alpha1.Model, artifact *v1alpha1.ModelArtifact) []v1alpha1.Identifier {
 	if isArtifactUsable(artifact) {
-		return v1alpha1.Identifiers(model.Spec.Aliases, artifact.BaseRepoID())
+		return v1alpha1.Identifiers(model.Spec.Aliases, artifact.BaseModelID())
 	}
 	if model.Spec.Replicas > 0 {
 		return model.Status.Identifiers

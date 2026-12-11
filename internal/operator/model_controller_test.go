@@ -378,6 +378,26 @@ func TestReconcile_ScaleToZero_KeepsForeignOwnedObject(t *testing.T) {
 	testutil.MustGet(t, c, "tiny-llm-engine", testNamespace, &appsv1.Deployment{})
 }
 
+func TestModelIdentifiersS3(t *testing.T) {
+	model := testutil.NewModel("tiny-llm", testNamespace)
+	artifact := &v1alpha1.ModelArtifact{
+		Spec: v1alpha1.ModelArtifactSpec{
+			Base: "s3://s3.us-west-2.amazonaws.com/air-example-data/rayllm-ossci/qwen3-0.6b",
+		},
+	}
+	artifact.Generation = 1
+	artifact.SetReady(metav1.ConditionTrue, v1alpha1.ModelArtifactReasonReady, "ready")
+
+	got := modelIdentifiers(model, artifact)
+	want := []v1alpha1.Identifier{{
+		Name:    "air-example-data/rayllm-ossci/qwen3-0.6b",
+		OwnedBy: "air-example-data",
+	}}
+	if !slices.Equal(got, want) {
+		t.Errorf("modelIdentifiers():\ngot:  %v\nwant: %v", got, want)
+	}
+}
+
 func TestReconcile_PublishesIdentifiersOnlyWhenReady(t *testing.T) {
 	model := testutil.NewModel("tiny-llm", testNamespace)
 	model.Status.Identifiers = nil

@@ -313,6 +313,10 @@ jobs:
             example: examples/model-qwen2.5-0.5b-modelpack.yaml
             model_name: qwen25-0-5b-modelpack
             model_id: qwen2.5-0.5b
+          - scenario: s3
+            example: examples/model-qwen3-0.6b-s3-cpu.yaml
+            model_name: qwen3-0-6b-s3
+            model_id: air-example-data/rayllm-ossci/qwen3-0.6b
     env:
       GATEWAY_HOST: localhost
       GATEWAY_PORT: "8080"

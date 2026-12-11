@@ -80,6 +80,16 @@ func TestSpecWeightsURLValidation(t *testing.T) {
 		{"modelpack without registry", "modelpack://tiny-qwen:latest", false},
 		{"modelpack uppercase path", "modelpack://ghcr.io/Modelpack/Tiny", false},
 		{"modelpack empty path segment", "modelpack://ghcr.io//tiny", false},
+		{"s3 aws regional endpoint", "s3://s3.us-west-2.amazonaws.com/air-example-data/rayllm-ossci/qwen3-0.6b", true},
+		{"s3 custom endpoint with port", "s3://minio.example.org:9000/models/smollm2-135m", true},
+		{"s3 percent-encoded key", "s3://s3.amazonaws.com/bucket/keys/a%3Fb", true},
+		{"s3 trailing slash", "s3://s3.amazonaws.com/bucket/prefix/", true},
+		{"s3 query parameter", "s3://s3.amazonaws.com/bucket/p?region=eu-west-1", false},
+		{"s3 fragment", "s3://s3.amazonaws.com/bucket/p#frag", false},
+		{"s3 credentials in URI", "s3://key:secret@s3.amazonaws.com/bucket/p", false},
+		{"s3 missing prefix", "s3://s3.amazonaws.com/bucket", false},
+		{"s3 invalid percent escape", "s3://s3.amazonaws.com/bucket/a%zz", false},
+		{"s3 dangling percent", "s3://s3.amazonaws.com/bucket/a%", false},
 	} {
 		for _, field := range []struct {
 			name  string
