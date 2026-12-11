@@ -16,7 +16,7 @@ operator:
   replicas: 1
   image:
     registry: ghcr.io
-    repository: cobaltcore-dev/thalamus
+    repository: thalamus-ai/provider-native
     tag: ""  # defaults to chart appVersion
     digest: ""
     pullPolicy: IfNotPresent

@@ -16,8 +16,8 @@ import (
 	inferencev1 "sigs.k8s.io/gateway-api-inference-extension/api/v1"
 	gatewayv1 "sigs.k8s.io/gateway-api/apis/v1"
 
-	"github.com/cobaltcore-dev/thalamus/api/v1alpha1"
-	"github.com/cobaltcore-dev/thalamus/internal/operator/resources"
+	"github.com/thalamus-ai/provider-native/api/v1alpha1"
+	"github.com/thalamus-ai/provider-native/internal/operator/resources"
 )
 
 // modelCondition builds a condition for the model's current generation.

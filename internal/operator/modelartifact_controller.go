@@ -18,8 +18,8 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	"github.com/cobaltcore-dev/thalamus/api/v1alpha1"
-	"github.com/cobaltcore-dev/thalamus/internal/operator/resources"
+	"github.com/thalamus-ai/provider-native/api/v1alpha1"
+	"github.com/thalamus-ai/provider-native/internal/operator/resources"
 )
 
 // ModelArtifactFinalizer holds an artifact open until no Model references it.

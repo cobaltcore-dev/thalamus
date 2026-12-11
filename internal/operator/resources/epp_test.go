@@ -11,8 +11,8 @@ import (
 	inferencev1 "sigs.k8s.io/gateway-api-inference-extension/api/v1"
 	"sigs.k8s.io/yaml"
 
-	"github.com/cobaltcore-dev/thalamus/api/v1alpha1"
-	"github.com/cobaltcore-dev/thalamus/internal/operator/testutil"
+	"github.com/thalamus-ai/provider-native/api/v1alpha1"
+	"github.com/thalamus-ai/provider-native/internal/operator/testutil"
 )
 
 const (

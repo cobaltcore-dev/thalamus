@@ -101,7 +101,7 @@ and `api`); set them if yours differ.
 Apply the example gateway:
 
 ```bash
-kubectl apply -f https://raw.githubusercontent.com/cobaltcore-dev/thalamus/@@DOCS_VERSION@@/examples/gateway.yaml
+kubectl apply -f https://raw.githubusercontent.com/thalamus-ai/provider-native/@@DOCS_VERSION@@/examples/gateway.yaml
 ```
 
 Wait for it to become programmed:
@@ -125,10 +125,10 @@ The example also shows how to configure the data plane through an
 
 Models are declared as `thalamus.cloud/v1alpha1 Model` resources. Ready-to-apply
 manifests for various setups live in the
-[examples directory](https://github.com/cobaltcore-dev/thalamus/tree/@@DOCS_VERSION@@/examples).
+[examples directory](https://github.com/thalamus-ai/provider-native/tree/@@DOCS_VERSION@@/examples).
 
 ```bash
-kubectl apply -f https://raw.githubusercontent.com/cobaltcore-dev/thalamus/@@DOCS_VERSION@@/examples/model-qwen3-6-27b-gpu.yaml
+kubectl apply -f https://raw.githubusercontent.com/thalamus-ai/provider-native/@@DOCS_VERSION@@/examples/model-qwen3-6-27b-gpu.yaml
 ```
 
 Wait for the model to become ready:
@@ -144,7 +144,7 @@ kubectl wait model/qwen3-6-27b --namespace thalamus --for=condition=Ready --time
 For a CPU-only or local development setup, use the SmolLM2 example:
 
 ```bash
-kubectl apply -f https://raw.githubusercontent.com/cobaltcore-dev/thalamus/@@DOCS_VERSION@@/examples/model-smollm2-cpu.yaml
+kubectl apply -f https://raw.githubusercontent.com/thalamus-ai/provider-native/@@DOCS_VERSION@@/examples/model-smollm2-cpu.yaml
 ```
 
 Wait for the model to become ready:

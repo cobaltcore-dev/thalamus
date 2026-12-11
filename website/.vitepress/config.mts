@@ -18,7 +18,7 @@ const baseRoot = base.endsWith(`${docsVersion}/`)
 const docsBaseUrl = process.env.DOCS_BASE_URL || ''
 
 const repoUrl =
-  process.env.DOCUMENTATION_REPOSITORY_URL || 'https://github.com/cobaltcore-dev/thalamus'
+  process.env.DOCUMENTATION_REPOSITORY_URL || 'https://github.com/thalamus-ai/provider-native'
 
 export default {
   title: 'Thalamus',

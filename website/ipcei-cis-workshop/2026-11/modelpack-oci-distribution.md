@@ -44,7 +44,7 @@ tokenizer, and prompt files are pulled, not training checkpoints or other
 artifacts.
 
 A runnable example lives in
-[`examples/model-qwen2.5-0.5b-modelpack.yaml`](https://github.com/cobaltcore-dev/thalamus/blob/main/examples/model-qwen2.5-0.5b-modelpack.yaml),
+[`examples/model-qwen2.5-0.5b-modelpack.yaml`](https://github.com/thalamus-ai/provider-native/blob/main/examples/model-qwen2.5-0.5b-modelpack.yaml),
 serving a small CPU model from `ghcr.io/modelpack/…`.
 
 ## What's next

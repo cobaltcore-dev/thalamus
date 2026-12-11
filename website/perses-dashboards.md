@@ -5,7 +5,7 @@ title: Perses Dashboards
 # Perses Dashboards
 
 Thalamus ships a set of [Perses](https://perses.dev) dashboards in
-[`examples/perses-dashboards`](https://github.com/cobaltcore-dev/thalamus/tree/@@DOCS_VERSION@@/examples/perses-dashboards):
+[`examples/perses-dashboards`](https://github.com/thalamus-ai/provider-native/tree/@@DOCS_VERSION@@/examples/perses-dashboards):
 
 | Dashboard | Purpose |
 | --- | --- |

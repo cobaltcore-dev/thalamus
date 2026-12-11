@@ -7,15 +7,15 @@ hero:
   tagline: >
     A sovereign, vendor-neutral, and Kubernetes-native inference service based on vLLM, llm-d, the Gateway API inference extension, and Cortex.
   image:
-    src: https://raw.githubusercontent.com/cobaltcore-dev/thalamus/main/docs/assets/logo/Thalamus_Logo_black.svg
-    alt: CobaltCore
+    src: https://raw.githubusercontent.com/thalamus-ai/provider-native/main/docs/assets/logo/Thalamus_Logo_black.svg
+    alt: Thalamus
   actions:
     - theme: brand
       text: Get Started
       link: /getting-started
     - theme: alt
       text: View on GitHub
-      link: https://github.com/cobaltcore-dev/thalamus
+      link: https://github.com/thalamus-ai/provider-native
 
 features:
   - icon: 🎬

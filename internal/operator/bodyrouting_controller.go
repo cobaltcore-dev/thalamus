@@ -16,7 +16,7 @@ import (
 
 	agentgatewayv1alpha1 "github.com/agentgateway/agentgateway/controller/api/v1alpha1/agentgateway"
 
-	"github.com/cobaltcore-dev/thalamus/internal/operator/resources"
+	"github.com/thalamus-ai/provider-native/internal/operator/resources"
 )
 
 // BodyRoutingReconciler keeps the body-based routing policy in sync, which per-model routes depend on.

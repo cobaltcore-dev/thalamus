@@ -11,9 +11,9 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
 
-	"github.com/cobaltcore-dev/thalamus/api/v1alpha1"
-	"github.com/cobaltcore-dev/thalamus/internal/operator/resources/helpers"
-	"github.com/cobaltcore-dev/thalamus/internal/operator/testutil"
+	"github.com/thalamus-ai/provider-native/api/v1alpha1"
+	"github.com/thalamus-ai/provider-native/internal/operator/resources/helpers"
+	"github.com/thalamus-ai/provider-native/internal/operator/testutil"
 )
 
 func TestModelNames(t *testing.T) {

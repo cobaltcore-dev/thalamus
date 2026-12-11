@@ -27,9 +27,9 @@ import (
 
 	agentgatewayv1alpha1 "github.com/agentgateway/agentgateway/controller/api/v1alpha1/agentgateway"
 
-	"github.com/cobaltcore-dev/thalamus/api/v1alpha1"
-	"github.com/cobaltcore-dev/thalamus/internal/operator/resources"
-	"github.com/cobaltcore-dev/thalamus/internal/operator/testutil"
+	"github.com/thalamus-ai/provider-native/api/v1alpha1"
+	"github.com/thalamus-ai/provider-native/internal/operator/resources"
+	"github.com/thalamus-ai/provider-native/internal/operator/testutil"
 )
 
 const testNamespace = "default"

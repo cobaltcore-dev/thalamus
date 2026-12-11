@@ -12,7 +12,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	"github.com/cobaltcore-dev/thalamus/internal/operator/testutil"
+	"github.com/thalamus-ai/provider-native/internal/operator/testutil"
 )
 
 func TestGetObject(t *testing.T) {

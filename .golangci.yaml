@@ -13,7 +13,7 @@ formatters:
   settings:
     goimports:
       local-prefixes:
-        - github.com/cobaltcore-dev/thalamus
+        - github.com/thalamus-ai/provider-native
   exclusions:
     generated: lax
     paths:
